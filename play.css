@@ -15,7 +15,7 @@ main {
 
 .board:hover {
   border-color: #e6c47f;
-  box-shadow: 0 0 24px 4px rgba(217, 180, 106, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 24px 4px rgba(217, 180, 106, 0.55);
 }
 
 .board img {
@@ -28,12 +28,8 @@ main {
 }
 
 .game-modes .btn {
-  background-color: #d9b46a;
+  background: linear-gradient(#ecd08e, #c9a24f);
   color: #2b1d14;
   font-weight: 600;
   padding: 0.5rem 1.5rem;
-}
-
-.game-modes .btn:hover {
-  background-color: #e6c47f;
 }

@@ -7,6 +7,8 @@ body {
   gap: 1.5rem;
   padding: 2rem 5vw;
   background-color: #2b1d14;
+  background-image: repeating-conic-gradient(#2b1d14 0 25%, #312117 0 50%);
+  background-size: 120px 120px;
   color: #f3e6cf;
   font-family: "Work Sans", sans-serif;
 }
@@ -37,6 +39,7 @@ p {
 .nav-link {
   color: #e8d3ad;
   border-bottom: 2px solid transparent;
+  transition: color 0.2s, border-color 0.2s;
 }
 
 .nav-link:hover {
@@ -72,13 +75,9 @@ p {
 }
 
 #login .btn {
-  background-color: #d9b46a;
+  background: linear-gradient(#ecd08e, #c9a24f);
   color: #2b1d14;
   font-weight: 600;
-}
-
-#login .btn:hover {
-  background-color: #e6c47f;
 }
 
 input:focus {
@@ -114,6 +113,59 @@ input::placeholder {
 
 .pieces img:nth-child(even) {
   border-color: #d9b46a;
+}
+
+/* Panels: shared depth and rounded corners */
+#login,
+.board,
+.scores,
+.rules,
+.account {
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Buttons: smooth hover and a press effect */
+.btn {
+  transition: filter 0.2s, transform 0.1s, background-color 0.2s, color 0.2s;
+}
+
+#login .btn:hover,
+.game-modes .btn:hover {
+  color: #2b1d14;
+  filter: brightness(1.1);
+}
+
+#login .btn:active,
+.game-modes .btn:active {
+  transform: scale(0.96);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* Page content fades and slides up on load */
+main {
+  animation: fade-up 0.5s ease-out;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 @media (max-width: 600px) {
