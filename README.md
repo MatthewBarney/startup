@@ -90,10 +90,10 @@ For this deliverable I did the following. I checked the box `[x]` and added a de
 
 For this deliverable I did the following. I checked the box `[x]` and added a description for things I completed.
 
-- [ ] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits)
-- [ ] **Bundled using Vite** - I did not complete this part of the deliverable.
-- [ ] **Components** - I did not complete this part of the deliverable.
-- [ ] **Router** - I did not complete this part of the deliverable.
+- [x] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits)
+- [x] **Bundled using Vite** - I configured Vite to build and bundle my React application for deployment to AWS.
+- [x] **Components** - I converted my five HTML pages into individual React components while preserving their original content and CSS styling.
+- [x] **Router** - I implemented React Router to navigate between Home, Play, Scoreboard, Rules, and Settings without reloading the website. It was cool to learn how these technologies worked and applied.
 
 ## 🚀 React part 2: Reactivity deliverable
 
