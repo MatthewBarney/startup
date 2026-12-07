@@ -82,6 +82,11 @@ apiRouter.get('/auth/me', verifyAuth, (req, res) => {
   res.send(publicUser(req.user));
 });
 
+app.use((err, _req, res, _next) => {
+  const status = err.status && err.status < 500 ? err.status : 500;
+  res.status(status).send({ msg: status < 500 ? err.message : 'Internal server error' });
+});
+
 function validateCredentials(username, password) {
   if (typeof username !== 'string' || !username.trim()) {
     return 'Username is required';
