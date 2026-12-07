@@ -42,7 +42,7 @@ export default function App() {
             }
             exact
           />
-          <Route path="/play" element={<ProtectedRoute isAuthenticated={isAuthenticated}><Play /></ProtectedRoute>} />
+          <Route path="/play" element={<ProtectedRoute isAuthenticated={isAuthenticated}><Play userName={userName} /></ProtectedRoute>} />
           <Route path="/scoreboard" element={<ProtectedRoute isAuthenticated={isAuthenticated}><Scoreboard /></ProtectedRoute>} />
           <Route path="/rules" element={<Rules />} />
           <Route path="/settings" element={<ProtectedRoute isAuthenticated={isAuthenticated}><Settings /></ProtectedRoute>} />

@@ -6,18 +6,23 @@ import { MoveHistory } from './moveHistory';
 import { ActivityFeed } from './activityFeed';
 import { chooseComputerMove, DIFFICULTIES } from './computerOpponent';
 import { getGameStatus, getResignResult, getResult } from './gameStatus';
+import { addResult, buildGame, clearSavedGame, createGameId, getOutcome, loadPreferences, loadSavedGame, saveGame, savePreferences } from '../storage';
 import './play.css';
 
 const COMPUTER_DELAY_MS = 700;
 
-export function Play() {
-  const [game, setGame] = React.useState(() => new Chess());
+export function Play({ userName }) {
+  const [saved] = React.useState(() => loadSavedGame(userName));
+  const [preferences] = React.useState(() => loadPreferences(userName));
+  const [game, setGame] = React.useState(() => (saved ? buildGame(saved.moves) : new Chess()));
   const [selectedSquare, setSelectedSquare] = React.useState(null);
   const [pendingPromotion, setPendingPromotion] = React.useState(null);
   const [result, setResult] = React.useState(null);
   const [confirming, setConfirming] = React.useState(null);
-  const [mode, setMode] = React.useState('friend');
-  const [difficulty, setDifficulty] = React.useState('Medium');
+  const [mode, setMode] = React.useState(saved ? saved.mode : preferences.mode);
+  const [difficulty, setDifficulty] = React.useState(saved ? saved.difficulty : preferences.difficulty);
+  const [gameId, setGameId] = React.useState(() => (saved ? saved.gameId : createGameId()));
+  const [resumed, setResumed] = React.useState(Boolean(saved));
 
   const status = getGameStatus(game, result, mode);
   const moves = game.history();
@@ -41,8 +46,38 @@ export function Play() {
     setGame(next);
     setSelectedSquare(null);
     setPendingPromotion(null);
+    setResumed(false);
     setResult(getResult(next));
   }
+
+  React.useEffect(() => {
+    savePreferences(userName, { mode, difficulty });
+  }, [userName, mode, difficulty]);
+
+  React.useEffect(() => {
+    if (result) return;
+    if (moves.length > 0) {
+      saveGame(userName, { mode, difficulty, gameId, moves });
+    } else {
+      clearSavedGame(userName);
+    }
+  }, [userName, game, result, mode, difficulty]);
+
+  React.useEffect(() => {
+    if (!result) return;
+    addResult({
+      id: gameId,
+      userName,
+      mode,
+      difficulty: mode === 'computer' ? difficulty : null,
+      winner: result.winner,
+      reason: result.reason,
+      outcome: getOutcome(mode, result.winner),
+      moveCount: moves.length,
+      completedAt: new Date().toISOString(),
+    });
+    clearSavedGame(userName);
+  }, [result]);
 
   React.useEffect(() => {
     if (mode !== 'computer' || result || game.turn() !== 'b') return;
@@ -82,6 +117,8 @@ export function Play() {
     setPendingPromotion(null);
     setResult(null);
     setConfirming(null);
+    setResumed(false);
+    setGameId(createGameId());
   }
 
   function startGame(newMode) {
@@ -127,6 +164,9 @@ export function Play() {
         <button type="button" className={`btn${mode === 'friend' ? ' active-mode' : ''}`} aria-pressed={mode === 'friend'} onClick={() => requestStart('friend')}>Play with friend</button>
         <button type="button" className={`btn${mode === 'computer' ? ' active-mode' : ''}`} aria-pressed={mode === 'computer'} onClick={() => requestStart('computer')}>Play Computer</button>
       </div>
+      {resumed && (
+        <p className="mode-note small fst-italic">Resumed your unfinished game from this browser.</p>
+      )}
       {mode === 'friend' && (
         <p className="mode-note small fst-italic">Two players share this device and take turns, or one person can play both sides.</p>
       )}
