@@ -102,7 +102,8 @@
 }
 
 .game-modes .btn,
-.promotion .btn {
+.promotion .btn,
+.game-controls .btn {
   background: linear-gradient(#ecd08e, #c9a24f);
   color: #2b1d14;
   font-weight: 600;
@@ -127,4 +128,62 @@
 
 .promotion {
   text-align: center;
+}
+
+.game-controls {
+  text-align: center;
+}
+
+.game-controls p {
+  max-width: 40rem;
+}
+
+.promotion .btn:hover,
+.game-controls .btn:hover {
+  color: #2b1d14;
+  filter: brightness(1.1);
+}
+
+.game-area {
+  width: 100%;
+}
+
+.move-history {
+  width: 16rem;
+  max-width: 100%;
+  max-height: 40rem;
+  overflow-y: auto;
+  background-color: #3a2719;
+  border: 1px solid #d9b46a;
+  border-radius: 8px;
+  padding: 1.25rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.move-history h2 {
+  margin: 0 0 0.75rem;
+  font-family: "Playfair Display", serif;
+  font-size: 1.5rem;
+  color: #d9b46a;
+}
+
+.move-history ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.move-history li {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.15rem 0;
+}
+
+.move-history .move-number {
+  width: 2rem;
+  color: #d9b46a;
+}
+
+.move-history .move {
+  width: 4.5rem;
 }

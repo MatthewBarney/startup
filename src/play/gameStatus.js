@@ -1,24 +1,37 @@
-export function getGameStatus(game) {
-  const turn = game.turn() === 'w' ? 'White' : 'Black';
-  const other = game.turn() === 'w' ? 'Black' : 'White';
-
+export function getResult(game) {
   if (game.isCheckmate()) {
-    return { over: true, turnText: 'Game over', message: `Checkmate! ${other} wins.` };
+    const winner = game.turn() === 'w' ? 'Black' : 'White';
+    return { winner, reason: 'checkmate', text: `Checkmate! ${winner} wins.` };
   }
   if (game.isStalemate()) {
-    return { over: true, turnText: 'Game over', message: 'Draw by stalemate.' };
+    return { winner: null, reason: 'stalemate', text: 'Draw by stalemate.' };
   }
   if (game.isInsufficientMaterial()) {
-    return { over: true, turnText: 'Game over', message: 'Draw by insufficient material.' };
+    return { winner: null, reason: 'insufficient material', text: 'Draw by insufficient material.' };
   }
   if (game.isThreefoldRepetition()) {
-    return { over: true, turnText: 'Game over', message: 'Draw by threefold repetition.' };
+    return { winner: null, reason: 'threefold repetition', text: 'Draw by threefold repetition.' };
   }
   if (game.isDraw()) {
-    return { over: true, turnText: 'Game over', message: 'Draw by the fifty-move rule.' };
+    return { winner: null, reason: 'fifty-move rule', text: 'Draw by the fifty-move rule.' };
   }
-  if (game.inCheck()) {
-    return { over: false, turnText: `${turn} to move`, message: `${turn} is in check.` };
+  return null;
+}
+
+export function getResignResult(game) {
+  const loser = game.turn() === 'w' ? 'White' : 'Black';
+  const winner = loser === 'White' ? 'Black' : 'White';
+  return { winner, reason: 'resignation', text: `${loser} resigned. ${winner} wins.` };
+}
+
+export function getGameStatus(game, result) {
+  if (result) {
+    return { over: true, turnText: 'Game over', message: result.text };
   }
-  return { over: false, turnText: `${turn} to move`, message: '' };
+  const turn = game.turn() === 'w' ? 'White' : 'Black';
+  return {
+    over: false,
+    turnText: `${turn} to move`,
+    message: game.inCheck() ? `${turn} is in check.` : '',
+  };
 }
