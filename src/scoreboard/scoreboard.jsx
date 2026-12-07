@@ -3,7 +3,7 @@ import './scoreboard.css';
 
 export function Scoreboard() {
   return (
-    <main>
+    <main className="scoreboard-page">
       <table className="scores">
         <thead>
           <tr>

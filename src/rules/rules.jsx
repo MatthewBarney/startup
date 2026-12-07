@@ -3,7 +3,7 @@ import './rules.css';
 
 export function Rules() {
   return (
-    <main>
+    <main className="rules-page">
       <section className="rules">
         <p>Chess is played on an 8x8 board between two players, White and Black. Each player starts with 16 pieces: one king, one queen, two rooks, two bishops, two knights, and eight pawns.</p>
         <h2>How the pieces move</h2>
