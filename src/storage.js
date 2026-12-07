@@ -119,3 +119,19 @@ export function getUserStats(userName) {
     draws: results.filter((result) => result.outcome === 'draw').length,
   };
 }
+
+export function getPlayerTotals() {
+  const seen = new Set();
+  const totals = {};
+  loadResults().forEach((result) => {
+    if (seen.has(result.id) || !result.outcome) return;
+    seen.add(result.id);
+    if (!totals[result.userName]) {
+      totals[result.userName] = { userName: result.userName, wins: 0, losses: 0, draws: 0 };
+    }
+    if (result.outcome === 'win') totals[result.userName].wins += 1;
+    if (result.outcome === 'loss') totals[result.userName].losses += 1;
+    if (result.outcome === 'draw') totals[result.userName].draws += 1;
+  });
+  return Object.values(totals);
+}
