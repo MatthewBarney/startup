@@ -3,6 +3,7 @@ import { Chess } from 'chess.js';
 import { ChessBoard } from './chessBoard';
 import { PromotionChoice } from './promotionChoice';
 import { MoveHistory } from './moveHistory';
+import { ActivityFeed } from './activityFeed';
 import { chooseComputerMove, DIFFICULTIES } from './computerOpponent';
 import { getGameStatus, getResignResult, getResult } from './gameStatus';
 import './play.css';
@@ -126,6 +127,9 @@ export function Play() {
         <button type="button" className={`btn${mode === 'friend' ? ' active-mode' : ''}`} aria-pressed={mode === 'friend'} onClick={() => requestStart('friend')}>Play with friend</button>
         <button type="button" className={`btn${mode === 'computer' ? ' active-mode' : ''}`} aria-pressed={mode === 'computer'} onClick={() => requestStart('computer')}>Play Computer</button>
       </div>
+      {mode === 'friend' && (
+        <p className="mode-note small fst-italic">Two players share this device and take turns, or one person can play both sides.</p>
+      )}
       {mode === 'computer' && (
         <div className="difficulty d-flex flex-column align-items-center gap-2">
           <div className="d-flex flex-wrap justify-content-center align-items-center gap-3" role="group" aria-label="Computer difficulty">
@@ -173,6 +177,7 @@ export function Play() {
         </div>
         <MoveHistory moves={moves} />
       </div>
+      <ActivityFeed />
     </main>
   );
 }

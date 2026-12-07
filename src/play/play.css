@@ -202,3 +202,47 @@
 .difficulty p {
   max-width: 40rem;
 }
+
+.mode-note {
+  text-align: center;
+}
+
+.activity-feed {
+  width: 100%;
+  max-width: 45rem;
+  background-color: #3a2719;
+  border: 1px solid #d9b46a;
+  border-radius: 8px;
+  padding: 1.25rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.activity-feed h2 {
+  margin: 0 0 0.75rem;
+  font-family: "Playfair Display", serif;
+  font-size: 1.5rem;
+  color: #d9b46a;
+}
+
+.activity-feed p {
+  max-width: none;
+  margin-bottom: 0.75rem;
+}
+
+.activity-feed ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-feed li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.25rem 0;
+  border-top: 1px solid #5a3a24;
+}
+
+.activity-feed .event-time {
+  color: #d9b46a;
+}
