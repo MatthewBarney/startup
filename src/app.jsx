@@ -1,14 +1,19 @@
 import React from 'react';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './app.css';
-import { BrowserRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { Home } from './home/home';
 import { Play } from './play/play';
 import { Scoreboard } from './scoreboard/scoreboard';
 import { Rules } from './rules/rules';
 import { Settings } from './settings/settings';
+import { AuthState } from './home/authState';
 
 export default function App() {
+  const [userName, setUserName] = React.useState(localStorage.getItem('userName') || '');
+  const [authState, setAuthState] = React.useState(userName ? AuthState.Authenticated : AuthState.Unauthenticated);
+  const isAuthenticated = authState === AuthState.Authenticated;
+
   return (
     <BrowserRouter>
       <div className="body">
@@ -16,23 +21,40 @@ export default function App() {
         <nav>
           <ul className="nav">
             <li className="nav-item"><NavLink className="nav-link" to="">Home</NavLink></li>
-            <li className="nav-item"><NavLink className="nav-link" to="play">Play</NavLink></li>
-            <li className="nav-item"><NavLink className="nav-link" to="scoreboard">Scoreboard</NavLink></li>
+            {isAuthenticated && <li className="nav-item"><NavLink className="nav-link" to="play">Play</NavLink></li>}
+            {isAuthenticated && <li className="nav-item"><NavLink className="nav-link" to="scoreboard">Scoreboard</NavLink></li>}
             <li className="nav-item"><NavLink className="nav-link" to="rules">Rules</NavLink></li>
-            <li className="nav-item"><NavLink className="nav-link" to="settings">Settings</NavLink></li>
+            {isAuthenticated && <li className="nav-item"><NavLink className="nav-link" to="settings">Settings</NavLink></li>}
           </ul>
         </nav>
         <Routes>
-          <Route path="/" element={<Home />} exact />
-          <Route path="/play" element={<Play />} />
-          <Route path="/scoreboard" element={<Scoreboard />} />
+          <Route
+            path="/"
+            element={
+              <Home
+                userName={userName}
+                authState={authState}
+                onAuthChange={(newUserName, newAuthState) => {
+                  setUserName(newUserName);
+                  setAuthState(newAuthState);
+                }}
+              />
+            }
+            exact
+          />
+          <Route path="/play" element={<ProtectedRoute isAuthenticated={isAuthenticated}><Play /></ProtectedRoute>} />
+          <Route path="/scoreboard" element={<ProtectedRoute isAuthenticated={isAuthenticated}><Scoreboard /></ProtectedRoute>} />
           <Route path="/rules" element={<Rules />} />
-          <Route path="/settings" element={<Settings />} />
+          <Route path="/settings" element={<ProtectedRoute isAuthenticated={isAuthenticated}><Settings /></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </div>
     </BrowserRouter>
   );
+}
+
+function ProtectedRoute({ isAuthenticated, children }) {
+  return isAuthenticated ? children : <Navigate to="/" replace />;
 }
 
 function NotFound() {

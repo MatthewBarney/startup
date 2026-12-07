@@ -1,20 +1,18 @@
 import React from 'react';
+import { AuthState } from './authState';
+import { Authenticated } from './authenticated';
+import { Unauthenticated } from './unauthenticated';
 
-export function Home() {
+export function Home({ userName, authState, onAuthChange }) {
   return (
     <main>
       <p>Welcome to 6D Chess! Play a game, check the scoreboard or review the rules using the links above.</p>
-      <form id="login" className="d-flex flex-column align-items-start gap-3">
-        <div>
-          <label htmlFor="username" className="form-label">Username</label>
-          <input type="text" id="username" name="username" className="form-control" placeholder="Your name" />
-        </div>
-        <div>
-          <label htmlFor="password" className="form-label">Password</label>
-          <input type="password" id="password" name="password" className="form-control" placeholder="Password" />
-        </div>
-        <button type="submit" className="btn">Login</button>
-      </form>
+      {authState === AuthState.Authenticated && (
+        <Authenticated userName={userName} onLogout={() => onAuthChange('', AuthState.Unauthenticated)} />
+      )}
+      {authState === AuthState.Unauthenticated && (
+        <Unauthenticated onLogin={(loginUserName) => onAuthChange(loginUserName, AuthState.Authenticated)} />
+      )}
       <div className="pieces">
         <img src="/queen.png" alt="White queen chess piece" />
         <img src="/pawn.png" alt="Black pawn chess piece" />
