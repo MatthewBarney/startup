@@ -14,6 +14,11 @@ export default function App() {
   const [authState, setAuthState] = React.useState(userName ? AuthState.Authenticated : AuthState.Unauthenticated);
   const isAuthenticated = authState === AuthState.Authenticated;
 
+  function handleAuthChange(newUserName, newAuthState) {
+    setUserName(newUserName);
+    setAuthState(newAuthState);
+  }
+
   return (
     <BrowserRouter>
       <div className="body">
@@ -34,10 +39,7 @@ export default function App() {
               <Home
                 userName={userName}
                 authState={authState}
-                onAuthChange={(newUserName, newAuthState) => {
-                  setUserName(newUserName);
-                  setAuthState(newAuthState);
-                }}
+                onAuthChange={handleAuthChange}
               />
             }
             exact
@@ -45,7 +47,7 @@ export default function App() {
           <Route path="/play" element={<ProtectedRoute isAuthenticated={isAuthenticated}><Play userName={userName} /></ProtectedRoute>} />
           <Route path="/scoreboard" element={<Scoreboard />} />
           <Route path="/rules" element={<Rules />} />
-          <Route path="/settings" element={<ProtectedRoute isAuthenticated={isAuthenticated}><Settings /></ProtectedRoute>} />
+          <Route path="/settings" element={<ProtectedRoute isAuthenticated={isAuthenticated}><Settings userName={userName} onLogout={() => handleAuthChange('', AuthState.Unauthenticated)} /></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </div>

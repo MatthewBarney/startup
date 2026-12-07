@@ -6,7 +6,7 @@ import { MoveHistory } from './moveHistory';
 import { ActivityFeed } from './activityFeed';
 import { chooseComputerMove, DIFFICULTIES } from './computerOpponent';
 import { getGameStatus, getResignResult, getResult } from './gameStatus';
-import { addResult, buildGame, clearSavedGame, createGameId, getOutcome, loadPreferences, loadSavedGame, saveGame, savePreferences } from '../storage';
+import { addResult, buildGame, clearSavedGame, createGameId, getOutcome, loadPreferences, loadSavedGame, saveGame, updatePreferences } from '../storage';
 import './play.css';
 
 const COMPUTER_DELAY_MS = 700;
@@ -51,8 +51,8 @@ export function Play({ userName }) {
   }
 
   React.useEffect(() => {
-    savePreferences(userName, { mode, difficulty });
-  }, [userName, mode, difficulty]);
+    updatePreferences(userName, { mode });
+  }, [userName, mode]);
 
   React.useEffect(() => {
     if (result) return;
@@ -121,7 +121,15 @@ export function Play({ userName }) {
     setGameId(createGameId());
   }
 
+  function chooseDifficulty(level) {
+    setDifficulty(level);
+    updatePreferences(userName, { difficulty: level });
+  }
+
   function startGame(newMode) {
+    if (newMode === 'computer') {
+      setDifficulty(loadPreferences(userName).difficulty);
+    }
     setMode(newMode);
     resetGame();
   }
@@ -175,7 +183,7 @@ export function Play({ userName }) {
           <div className="d-flex flex-wrap justify-content-center align-items-center gap-3" role="group" aria-label="Computer difficulty">
             <span>Difficulty:</span>
             {DIFFICULTIES.map((level) => (
-              <button key={level} type="button" className={`btn${difficulty === level ? ' active-mode' : ''}`} aria-pressed={difficulty === level} onClick={() => setDifficulty(level)}>
+              <button key={level} type="button" className={`btn${difficulty === level ? ' active-mode' : ''}`} aria-pressed={difficulty === level} onClick={() => chooseDifficulty(level)}>
                 {level}
               </button>
             ))}

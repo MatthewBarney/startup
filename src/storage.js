@@ -50,6 +50,10 @@ export function savePreferences(userName, preferences) {
   writeJson(preferencesKey(userName), preferences);
 }
 
+export function updatePreferences(userName, changes) {
+  savePreferences(userName, { ...loadPreferences(userName), ...changes });
+}
+
 export function loadSavedGame(userName) {
   const data = readJson(savedGameKey(userName));
   if (!data) {
