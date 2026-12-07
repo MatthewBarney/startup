@@ -18,9 +18,10 @@ const NAMES = {
   p: 'pawn',
 };
 
-export function ChessSquare({ square, piece, isLight, isSelected, onSelect }) {
+export function ChessSquare({ square, piece, isLight, isSelected, isTarget, isCapture, onSelect }) {
   const classes = ['chess-square', isLight ? 'light' : 'dark'];
   if (isSelected) classes.push('selected');
+  if (isTarget) classes.push(isCapture ? 'capture' : 'target');
 
   const label = piece ? `${square} ${piece.color === 'w' ? 'white' : 'black'} ${NAMES[piece.type]}` : `${square} empty`;
 
