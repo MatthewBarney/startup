@@ -3,8 +3,11 @@ import { Chess } from 'chess.js';
 import { ChessBoard } from './chessBoard';
 import { PromotionChoice } from './promotionChoice';
 import { MoveHistory } from './moveHistory';
+import { chooseComputerMove, DIFFICULTIES } from './computerOpponent';
 import { getGameStatus, getResignResult, getResult } from './gameStatus';
 import './play.css';
+
+const COMPUTER_DELAY_MS = 700;
 
 export function Play() {
   const [game, setGame] = React.useState(() => new Chess());
@@ -12,10 +15,15 @@ export function Play() {
   const [pendingPromotion, setPendingPromotion] = React.useState(null);
   const [result, setResult] = React.useState(null);
   const [confirming, setConfirming] = React.useState(null);
+  const [mode, setMode] = React.useState('friend');
+  const [difficulty, setDifficulty] = React.useState('Medium');
 
-  const status = getGameStatus(game, result);
+  const status = getGameStatus(game, result, mode);
   const moves = game.history();
-  const turnName = game.turn() === 'w' ? 'White' : 'Black';
+  const gameInProgress = moves.length > 0 && !result;
+  const isComputerTurn = mode === 'computer' && game.turn() === 'b';
+  const resignColor = mode === 'computer' ? 'w' : game.turn();
+  const resignName = resignColor === 'w' ? 'White' : 'Black';
 
   const legalMoves = {};
   if (selectedSquare) {
@@ -35,8 +43,19 @@ export function Play() {
     setResult(getResult(next));
   }
 
+  React.useEffect(() => {
+    if (mode !== 'computer' || result || game.turn() !== 'b') return;
+
+    const timer = setTimeout(() => {
+      const move = chooseComputerMove(game, difficulty);
+      if (move) makeMove(move.from, move.to, move.promotion);
+    }, COMPUTER_DELAY_MS);
+
+    return () => clearTimeout(timer);
+  }, [game, mode, result, difficulty]);
+
   function handleSquareClick(square, piece) {
-    if (status.over || pendingPromotion) return;
+    if (status.over || pendingPromotion || isComputerTurn) return;
 
     if (selectedSquare && square in legalMoves) {
       if (legalMoves[square].isPromotion()) {
@@ -64,54 +83,81 @@ export function Play() {
     setConfirming(null);
   }
 
-  function requestRestart() {
-    if (moves.length === 0) {
-      resetGame();
+  function startGame(newMode) {
+    setMode(newMode);
+    resetGame();
+  }
+
+  function requestStart(newMode) {
+    if (gameInProgress) {
+      setConfirming(newMode);
     } else {
+      startGame(newMode);
+    }
+  }
+
+  function requestRestart() {
+    if (gameInProgress) {
       setConfirming('restart');
+    } else {
+      resetGame();
     }
   }
 
   function resign() {
     if (result) return;
-    setResult(getResignResult(game));
+    setResult(getResignResult(resignColor));
     setSelectedSquare(null);
     setPendingPromotion(null);
     setConfirming(null);
   }
 
+  const confirmations = {
+    restart: { text: 'Restart and abandon this game?', yes: 'Yes, restart', action: resetGame },
+    resign: { text: `${resignName} resigns and loses the game?`, yes: 'Yes, resign', action: resign },
+    friend: { text: 'Start a game with a friend and abandon this one?', yes: 'Yes, start', action: () => startGame('friend') },
+    computer: { text: 'Start a game against the computer and abandon this one?', yes: 'Yes, start', action: () => startGame('computer') },
+  };
+  const confirmation = confirmations[confirming];
+
   return (
     <main className="play-page">
       <div className="game-modes d-flex flex-wrap justify-content-center gap-3">
-        <button type="button" className="btn">Play with friend</button>
-        <button type="button" className="btn">Play Computer</button>
+        <button type="button" className={`btn${mode === 'friend' ? ' active-mode' : ''}`} aria-pressed={mode === 'friend'} onClick={() => requestStart('friend')}>Play with friend</button>
+        <button type="button" className={`btn${mode === 'computer' ? ' active-mode' : ''}`} aria-pressed={mode === 'computer'} onClick={() => requestStart('computer')}>Play Computer</button>
       </div>
+      {mode === 'computer' && (
+        <div className="difficulty d-flex flex-column align-items-center gap-2">
+          <div className="d-flex flex-wrap justify-content-center align-items-center gap-3" role="group" aria-label="Computer difficulty">
+            <span>Difficulty:</span>
+            {DIFFICULTIES.map((level) => (
+              <button key={level} type="button" className={`btn${difficulty === level ? ' active-mode' : ''}`} aria-pressed={difficulty === level} onClick={() => setDifficulty(level)}>
+                {level}
+              </button>
+            ))}
+          </div>
+          <p className="small fst-italic">Difficulty is mocked for now: Easy, Medium and Hard all play a random legal move. A real chess engine will be connected later.</p>
+        </div>
+      )}
       <div className="game-status" aria-live="polite">
         <p className="turn">{status.turnText}</p>
         {status.message && <p className="message">{status.message}</p>}
       </div>
       <div className="game-controls d-flex flex-column align-items-center gap-2">
-        {confirming === 'restart' && (
+        {confirmation && (
           <div className="d-flex flex-wrap justify-content-center align-items-center gap-3">
-            <span>Restart and abandon this game?</span>
-            <button type="button" className="btn" onClick={resetGame}>Yes, restart</button>
+            <span>{confirmation.text}</span>
+            <button type="button" className="btn" onClick={confirmation.action}>{confirmation.yes}</button>
             <button type="button" className="btn" onClick={() => setConfirming(null)}>Cancel</button>
           </div>
         )}
-        {confirming === 'resign' && (
-          <div className="d-flex flex-wrap justify-content-center align-items-center gap-3">
-            <span>{turnName} resigns and loses the game?</span>
-            <button type="button" className="btn" onClick={resign}>Yes, resign</button>
-            <button type="button" className="btn" onClick={() => setConfirming(null)}>Cancel</button>
-          </div>
-        )}
-        {!confirming && result && (
+        {!confirmation && result && (
           <button type="button" className="btn" onClick={resetGame}>New Game</button>
         )}
-        {!confirming && !result && (
+        {!confirmation && !result && (
           <div className="d-flex flex-wrap justify-content-center gap-3">
             <button type="button" className="btn" onClick={requestRestart}>Restart Game</button>
-            <button type="button" className="btn" onClick={() => setConfirming('resign')}>Resign as {turnName}</button>
+            <button type="button" className="btn" onClick={() => setConfirming('resign')}>Resign as {resignName}</button>
           </div>
         )}
         {!result && (

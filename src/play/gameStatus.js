@@ -18,20 +18,24 @@ export function getResult(game) {
   return null;
 }
 
-export function getResignResult(game) {
-  const loser = game.turn() === 'w' ? 'White' : 'Black';
+export function getResignResult(color) {
+  const loser = color === 'w' ? 'White' : 'Black';
   const winner = loser === 'White' ? 'Black' : 'White';
   return { winner, reason: 'resignation', text: `${loser} resigned. ${winner} wins.` };
 }
 
-export function getGameStatus(game, result) {
+export function getGameStatus(game, result, mode) {
   if (result) {
     return { over: true, turnText: 'Game over', message: result.text };
   }
   const turn = game.turn() === 'w' ? 'White' : 'Black';
+  let turnText = `${turn} to move`;
+  if (mode === 'computer') {
+    turnText = game.turn() === 'w' ? 'Your move (White)' : 'Computer (Black) is thinking...';
+  }
   return {
     over: false,
-    turnText: `${turn} to move`,
+    turnText,
     message: game.inCheck() ? `${turn} is in check.` : '',
   };
 }

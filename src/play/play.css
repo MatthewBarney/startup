@@ -103,6 +103,7 @@
 
 .game-modes .btn,
 .promotion .btn,
+.difficulty .btn,
 .game-controls .btn {
   background: linear-gradient(#ecd08e, #c9a24f);
   color: #2b1d14;
@@ -139,6 +140,7 @@
 }
 
 .promotion .btn:hover,
+.difficulty .btn:hover,
 .game-controls .btn:hover {
   color: #2b1d14;
   filter: brightness(1.1);
@@ -186,4 +188,17 @@
 
 .move-history .move {
   width: 4.5rem;
+}
+
+.game-modes .btn.active-mode,
+.difficulty .btn.active-mode {
+  box-shadow: 0 0 0 3px #d9b46a, 0 0 0 5px #2b1d14;
+}
+
+.difficulty {
+  text-align: center;
+}
+
+.difficulty p {
+  max-width: 40rem;
 }
