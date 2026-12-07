@@ -37,6 +37,11 @@ apiRouter.post('/auth/create', async (req, res) => {
   }
 
   const user = await createUser(username.trim(), password);
+  if (!user) {
+    res.status(409).send({ msg: 'That username is already taken' });
+    return;
+  }
+
   setAuthCookie(req, res, user.token);
   res.status(201).send(publicUser(user));
 });
@@ -117,6 +122,10 @@ function findUser(field, value) {
 
 async function createUser(username, password) {
   const passwordHash = await bcrypt.hash(password, 10);
+  if (findUser('username', username)) {
+    return null;
+  }
+
   const user = {
     username,
     passwordHash,
