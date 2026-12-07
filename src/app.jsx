@@ -22,7 +22,7 @@ export default function App() {
           <ul className="nav">
             <li className="nav-item"><NavLink className="nav-link" to="">Home</NavLink></li>
             {isAuthenticated && <li className="nav-item"><NavLink className="nav-link" to="play">Play</NavLink></li>}
-            {isAuthenticated && <li className="nav-item"><NavLink className="nav-link" to="scoreboard">Scoreboard</NavLink></li>}
+            <li className="nav-item"><NavLink className="nav-link" to="scoreboard">Scoreboard</NavLink></li>
             <li className="nav-item"><NavLink className="nav-link" to="rules">Rules</NavLink></li>
             {isAuthenticated && <li className="nav-item"><NavLink className="nav-link" to="settings">Settings</NavLink></li>}
           </ul>
@@ -43,7 +43,7 @@ export default function App() {
             exact
           />
           <Route path="/play" element={<ProtectedRoute isAuthenticated={isAuthenticated}><Play userName={userName} /></ProtectedRoute>} />
-          <Route path="/scoreboard" element={<ProtectedRoute isAuthenticated={isAuthenticated}><Scoreboard /></ProtectedRoute>} />
+          <Route path="/scoreboard" element={<Scoreboard />} />
           <Route path="/rules" element={<Rules />} />
           <Route path="/settings" element={<ProtectedRoute isAuthenticated={isAuthenticated}><Settings /></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />

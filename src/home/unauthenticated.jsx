@@ -1,13 +1,5 @@
 import React from 'react';
-
-function getRegisteredUsers() {
-  try {
-    const users = JSON.parse(localStorage.getItem('registeredUsers'));
-    return Array.isArray(users) ? users.filter((user) => typeof user === 'string') : [];
-  } catch {
-    return [];
-  }
-}
+import { getRegisteredUsers } from '../storage';
 
 export function Unauthenticated({ onLogin }) {
   const [userName, setUserName] = React.useState('');

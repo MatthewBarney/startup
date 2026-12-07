@@ -120,9 +120,17 @@ export function getUserStats(userName) {
   };
 }
 
+export function getRegisteredUsers() {
+  const users = readJson('registeredUsers');
+  return Array.isArray(users) ? users.filter((user) => typeof user === 'string') : [];
+}
+
 export function getPlayerTotals() {
   const seen = new Set();
   const totals = {};
+  getRegisteredUsers().forEach((userName) => {
+    totals[userName] = { userName, wins: 0, losses: 0, draws: 0 };
+  });
   loadResults().forEach((result) => {
     if (seen.has(result.id) || !result.outcome) return;
     seen.add(result.id);
