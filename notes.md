@@ -22,5 +22,5 @@ Its cool to see how HTML works. The Go Live tool in VS code is very useful.
 
 ## React
 
-Interesting things I have learned about React
+it was intresting to see how the vite and React Router and everything worked together and how this makes displaying a website easier and more efficent. I didnt realize also how much of modern coding relies on previous peoples work - like all the different libraries and frameworks we use. Its like a big economy where we rely on eachothers work.
 **I love programming**
