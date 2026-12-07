@@ -18,13 +18,69 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 24px 4px rgba(217, 180, 106, 0.55);
 }
 
-.board img {
-  display: block;
+.chessboard {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
   width: 600px;
   max-width: 100%;
-  height: auto;
+  aspect-ratio: 1;
+  container-type: inline-size;
   border: 3px solid #5a3a24;
   border-radius: 6px;
+  overflow: hidden;
+}
+
+.chess-square {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  font-size: 9cqw;
+  line-height: 1;
+}
+
+.chess-square.light {
+  background-color: #e8d3ad;
+}
+
+.chess-square.dark {
+  background-color: #8a5a37;
+}
+
+.chess-square:hover {
+  filter: brightness(1.1);
+}
+
+.chess-square:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: -3px;
+}
+
+.chess-square.selected {
+  background-color: #d9b46a;
+  box-shadow: inset 0 0 0 4px #2b1d14;
+}
+
+.piece {
+  display: block;
+  transition: transform 0.15s;
+}
+
+.chess-square.selected .piece {
+  transform: scale(1.1);
+}
+
+.white-piece {
+  color: #fffdf5;
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000;
+}
+
+.black-piece {
+  color: #1b110a;
+  text-shadow: 0 0 1px rgba(255, 255, 255, 0.35);
 }
 
 .game-modes .btn {
