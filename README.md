@@ -107,14 +107,14 @@ For this deliverable I did the following. I checked the box `[x]` and added a de
 
 For this deliverable I did the following. I checked the box `[x]` and added a description for things I completed.
 
-- [ ] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits)
-- [ ] **Node.js/Express HTTP service** - I did not complete this part of the deliverable.
-- [ ] **Static middleware for frontend** - I did not complete this part of the deliverable.
-- [ ] **Calls to third party endpoints** - I did not complete this part of the deliverable.
-- [ ] **Backend service endpoints** - I did not complete this part of the deliverable.
-- [ ] **Frontend calls service endpoints** - I did not complete this part of the deliverable.
-- [ ] **Supports registration, login, logout, and restricted endpoint** - I did not complete this part of the deliverable.
-- [ ] **Uses BCrypt to hash passwords** - I did not complete this part of the deliverable.
+- [x] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits)
+- [x] **Node.js/Express HTTP service** - I created an Express backend running on port 4000.
+- [x] **Static middleware for frontend** - I used Express static middleware to serve the bundled React application.
+- [x] **Calls to third party endpoints** - I integrated the StockfishOnline API to generate computer moves for Medium and Hard difficulty.
+- [x] **Backend service endpoints** - I created endpoints for authentication, saved games, results, preferences, and scoreboard data.
+- [x] **Frontend calls service endpoints** - I used fetch to communicate between the React frontend and Express backend.
+- [x] **Supports registration, login, logout, and restricted endpoint** - I implemented authentication using cookies and middleware to protect private endpoints.
+- [x] **Uses BCrypt to hash passwords** - I used bcryptjs to hash passwords before storing them on the server.
 
 ## 🚀 DB deliverable
 
