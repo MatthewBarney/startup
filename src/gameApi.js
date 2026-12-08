@@ -3,6 +3,14 @@ import { buildGame } from './storage';
 
 const MODES = ['friend', 'computer'];
 
+let pendingWrites = Promise.resolve();
+
+export function enqueueWrite(task) {
+  const run = pendingWrites.then(task).catch(() => false);
+  pendingWrites = run;
+  return run;
+}
+
 async function request(method, path, body) {
   const options = { method, headers: {} };
   if (body !== undefined) {
@@ -30,7 +38,12 @@ function isPlayable(data) {
   }
 }
 
+export function waitForPendingWrites() {
+  return pendingWrites;
+}
+
 export async function loadPlayData() {
+  await pendingWrites;
   const [gameResponse, preferencesResponse] = await Promise.all([
     request('GET', '/api/game'),
     request('GET', '/api/preferences'),
@@ -74,12 +87,14 @@ export async function savePreferences(changes) {
 }
 
 export async function loadScoreboard() {
+  await pendingWrites;
   const response = await request('GET', '/api/scoreboard');
   if (!response.ok) throw new Error('Unable to load the scoreboard');
   return response.json();
 }
 
 export async function loadAccountData() {
+  await pendingWrites;
   const [resultsResponse, gameResponse, preferencesResponse] = await Promise.all([
     request('GET', '/api/results'),
     request('GET', '/api/game'),

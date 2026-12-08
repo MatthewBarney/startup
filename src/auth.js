@@ -1,3 +1,5 @@
+import { waitForPendingWrites } from './gameApi';
+
 const UNAVAILABLE_MESSAGE = 'The service is unavailable. Please try again later.';
 
 export async function fetchCurrentUser() {
@@ -33,6 +35,7 @@ export async function sendAuthRequest(path, username, password) {
 
 export async function logoutUser() {
   try {
+    await waitForPendingWrites();
     const response = await fetch('/api/auth/logout', { method: 'DELETE' });
     return response.ok;
   } catch {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { loadAccountData, savePreferences } from '../gameApi';
+import { enqueueWrite, loadAccountData, savePreferences } from '../gameApi';
 import { logoutUser } from '../auth';
 import { DIFFICULTIES } from '../play/computerOpponent';
 import './settings.css';
@@ -43,13 +43,9 @@ export function Settings({ userName, onLogout }) {
     setDifficulty(level);
     setSaved(false);
     setSaveError(false);
-    try {
-      if (await savePreferences({ difficulty: level })) {
-        setSaved(true);
-      } else {
-        setSaveError(true);
-      }
-    } catch {
+    if (await enqueueWrite(() => savePreferences({ difficulty: level }))) {
+      setSaved(true);
+    } else {
       setSaveError(true);
     }
   }

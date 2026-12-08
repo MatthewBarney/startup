@@ -7,7 +7,7 @@ import { ActivityFeed } from './activityFeed';
 import { chooseComputerMove, DIFFICULTIES } from './computerOpponent';
 import { getGameStatus, getResignResult, getResult } from './gameStatus';
 import { buildGame, createGameId } from '../storage';
-import { deleteSavedGame, loadPlayData, postResult, saveGame, savePreferences } from '../gameApi';
+import { deleteSavedGame, enqueueWrite, loadPlayData, postResult, saveGame, savePreferences } from '../gameApi';
 import './play.css';
 
 const COMPUTER_DELAY_MS = 700;
@@ -60,7 +60,6 @@ export function Play({ userName }) {
 }
 
 function PlayGame({ saved, preferences }) {
-  const queue = React.useRef(Promise.resolve());
   const [syncError, setSyncError] = React.useState(false);
   const [usedFallback, setUsedFallback] = React.useState(false);
   const [preferredDifficulty, setPreferredDifficulty] = React.useState(preferences.difficulty);
@@ -89,10 +88,7 @@ function PlayGame({ saved, preferences }) {
   }
 
   function enqueue(task) {
-    queue.current = queue.current
-      .then(task)
-      .then((ok) => setSyncError(!ok))
-      .catch(() => setSyncError(true));
+    enqueueWrite(task).then((ok) => setSyncError(!ok));
   }
 
   function makeMove(from, to, promotion) {

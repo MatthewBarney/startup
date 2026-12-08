@@ -23,6 +23,8 @@ app.use(express.json());
 
 app.use(cookieParser());
 
+app.use(express.static('public'));
+
 const apiRouter = express.Router();
 app.use('/api', apiRouter);
 
@@ -167,6 +169,14 @@ apiRouter.put('/preferences', verifyAuth, (req, res) => {
 
 apiRouter.get('/scoreboard', (_req, res) => {
   res.send(getScoreboard());
+});
+
+apiRouter.use((_req, res) => {
+  res.status(404).send({ msg: 'Not found' });
+});
+
+app.use((_req, res) => {
+  res.sendFile('index.html', { root: 'public' });
 });
 
 app.use((err, _req, res, _next) => {

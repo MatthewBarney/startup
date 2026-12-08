@@ -177,3 +177,11 @@ main {
     max-width: 28%;
   }
 }
+
+footer {
+  margin-top: auto;
+  border-top: 1px solid #d9b46a;
+  padding-top: 0.75rem;
+  text-align: center;
+  color: #d9b46a;
+}

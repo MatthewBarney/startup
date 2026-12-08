@@ -69,6 +69,7 @@ export default function App() {
           <Route path="/settings" element={<ProtectedRoute authState={authState}><Settings userName={userName} onLogout={() => handleAuthChange('', AuthState.Unauthenticated)} /></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        <footer className="small">Matthew Barney</footer>
       </div>
     </BrowserRouter>
   );
