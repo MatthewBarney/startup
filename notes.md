@@ -26,6 +26,9 @@ it was intresting to see how the vite and React Router and everything worked tog
 
 I learned how React uses state to update a website dynamically without reloading the page. It was also interesting to see how `useEffect` can automatically trigger actions, like making the computer move or saving a game whenever the state changes.
 
+## Startup Service
+
+I learned how the frontend and backend communicate through HTTP requests and how Express endpoints can handle user authentication and game data. I also learned how password hashing and authentication cookies work together to protect user accounts.
 
 
 **I love programming**
