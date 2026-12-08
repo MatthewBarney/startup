@@ -7,7 +7,6 @@ const app = express();
 
 const authCookieName = 'token';
 
-let users = [];
 let savedGames = [];
 let results = [];
 let preferences = [];
@@ -41,7 +40,7 @@ apiRouter.post('/auth/create', async (req, res) => {
     return;
   }
 
-  if (findUser('username', username.trim())) {
+  if (await database.getUser(username.trim())) {
     res.status(409).send({ msg: 'That username is already taken' });
     return;
   }
@@ -63,10 +62,11 @@ apiRouter.post('/auth/login', async (req, res) => {
     return;
   }
 
-  const user = findUser('username', username.trim());
+  const user = await database.getUser(username.trim());
   if (user && (await bcrypt.compare(password, user.passwordHash))) {
-    user.token = uuid.v4();
-    setAuthCookie(req, res, user.token);
+    const token = uuid.v4();
+    await database.setUserToken(user.usernameKey, token);
+    setAuthCookie(req, res, token);
     res.send(publicUser(user));
     return;
   }
@@ -74,17 +74,14 @@ apiRouter.post('/auth/login', async (req, res) => {
   res.status(401).send({ msg: 'Incorrect username or password' });
 });
 
-apiRouter.delete('/auth/logout', (req, res) => {
-  const user = findUser('token', req.cookies[authCookieName]);
-  if (user) {
-    delete user.token;
-  }
+apiRouter.delete('/auth/logout', async (req, res) => {
+  await database.removeUserToken(req.cookies[authCookieName]);
   res.clearCookie(authCookieName, cookieOptions(req));
   res.status(204).end();
 });
 
-const verifyAuth = (req, res, next) => {
-  const user = findUser('token', req.cookies[authCookieName]);
+const verifyAuth = async (req, res, next) => {
+  const user = await database.getUserByToken(req.cookies[authCookieName]);
   if (user) {
     req.user = user;
     next();
@@ -168,8 +165,8 @@ apiRouter.put('/preferences', verifyAuth, (req, res) => {
   res.send(updatePreferences(req.user.username, changes));
 });
 
-apiRouter.get('/scoreboard', (_req, res) => {
-  res.send(getScoreboard());
+apiRouter.get('/scoreboard', async (_req, res) => {
+  res.send(await getScoreboard());
 });
 
 apiRouter.use((_req, res) => {
@@ -205,26 +202,21 @@ function publicUser(user) {
   return { username: user.username };
 }
 
-function findUser(field, value) {
-  if (typeof value !== 'string' || !value) return undefined;
-  if (field === 'username') {
-    return users.find((user) => user.username.toLowerCase() === value.toLowerCase());
-  }
-  return users.find((user) => user[field] === value);
-}
-
 async function createUser(username, password) {
   const passwordHash = await bcrypt.hash(password, 10);
-  if (findUser('username', username)) {
-    return null;
-  }
-
   const user = {
     username,
+    usernameKey: username.toLowerCase(),
     passwordHash,
     token: uuid.v4(),
   };
-  users.push(user);
+
+  try {
+    await database.addUser(user);
+  } catch (error) {
+    if (error.code === 11000) return null;
+    throw error;
+  }
   return user;
 }
 
@@ -353,11 +345,12 @@ function updatePreferences(username, changes) {
   return { mode: updated.mode, difficulty: updated.difficulty };
 }
 
-function getScoreboard() {
-  const rows = users.map((user) => {
-    const own = getResults(user.username);
+async function getScoreboard() {
+  const usernames = await database.getUsernames();
+  const rows = usernames.map((username) => {
+    const own = getResults(username);
     return {
-      userName: user.username,
+      userName: username,
       completed: own.length,
       wins: own.filter((result) => result.outcome === 'win').length,
       losses: own.filter((result) => result.outcome === 'loss').length,
