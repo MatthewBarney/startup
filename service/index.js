@@ -2,6 +2,7 @@ const cookieParser = require('cookie-parser');
 const bcrypt = require('bcryptjs');
 const express = require('express');
 const uuid = require('uuid');
+const database = require('./database');
 const app = express();
 
 const authCookieName = 'token';
@@ -383,6 +384,15 @@ function setAuthCookie(req, res, authToken) {
   });
 }
 
-app.listen(port, () => {
-  console.log(`Listening on port ${port}`);
-});
+database
+  .connect()
+  .then(() => {
+    console.log('Connected to the database');
+    app.listen(port, () => {
+      console.log(`Listening on port ${port}`);
+    });
+  })
+  .catch((error) => {
+    console.log(`Unable to connect to the database (${error.name})`);
+    process.exit(1);
+  });
