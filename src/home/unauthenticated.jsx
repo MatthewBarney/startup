@@ -1,10 +1,11 @@
 import React from 'react';
-import { getRegisteredUsers } from '../storage';
+import { sendAuthRequest } from '../auth';
 
 export function Unauthenticated({ onLogin }) {
   const [userName, setUserName] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [message, setMessage] = React.useState(null);
+  const [busy, setBusy] = React.useState(false);
 
   function validate() {
     const name = userName.trim();
@@ -19,33 +20,28 @@ export function Unauthenticated({ onLogin }) {
     return name;
   }
 
-  function finishLogin(name) {
-    localStorage.setItem('userName', name);
+  async function submit(path) {
+    const name = validate();
+    if (!name) return;
+    setMessage(null);
+    setBusy(true);
+    const result = await sendAuthRequest(path, name, password);
+    setBusy(false);
+    if (result.error) {
+      setMessage({ text: result.error, error: true });
+      return;
+    }
     setPassword('');
-    onLogin(name);
+    onLogin(result.username);
   }
 
   function login(event) {
     event.preventDefault();
-    const name = validate();
-    if (!name) return;
-    if (!getRegisteredUsers().includes(name)) {
-      setMessage({ text: `No mock account named "${name}". Click Register to create one.`, error: true });
-      return;
-    }
-    finishLogin(name);
+    submit('/api/auth/login');
   }
 
   function register() {
-    const name = validate();
-    if (!name) return;
-    const users = getRegisteredUsers();
-    if (users.includes(name)) {
-      setMessage({ text: `The username "${name}" is already registered. Click Login instead.`, error: true });
-      return;
-    }
-    localStorage.setItem('registeredUsers', JSON.stringify([...users, name]));
-    finishLogin(name);
+    submit('/api/auth/create');
   }
 
   return (
@@ -77,11 +73,10 @@ export function Unauthenticated({ onLogin }) {
         />
       </div>
       <div className="d-flex gap-2">
-        <button type="submit" className="btn">Login</button>
-        <button type="button" className="btn" onClick={register}>Register</button>
+        <button type="submit" className="btn" disabled={busy}>Login</button>
+        <button type="button" className="btn" onClick={register} disabled={busy}>Register</button>
       </div>
       {message && <p role="alert" className={message.error ? 'text-warning' : 'text-info'}>{message.text}</p>}
-      <p className="small fst-italic">Mock authentication: any password is accepted and passwords are never stored. Real accounts arrive with a future backend.</p>
     </form>
   );
 }

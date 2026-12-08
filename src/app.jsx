@@ -8,11 +8,30 @@ import { Scoreboard } from './scoreboard/scoreboard';
 import { Rules } from './rules/rules';
 import { Settings } from './settings/settings';
 import { AuthState } from './home/authState';
+import { fetchCurrentUser } from './auth';
 
 export default function App() {
-  const [userName, setUserName] = React.useState(localStorage.getItem('userName') || '');
-  const [authState, setAuthState] = React.useState(userName ? AuthState.Authenticated : AuthState.Unauthenticated);
+  const [userName, setUserName] = React.useState('');
+  const [authState, setAuthState] = React.useState(AuthState.Unknown);
   const isAuthenticated = authState === AuthState.Authenticated;
+
+  React.useEffect(() => {
+    let ignore = false;
+
+    fetchCurrentUser().then((currentUser) => {
+      if (ignore) return;
+      if (currentUser) {
+        setUserName(currentUser);
+        setAuthState(AuthState.Authenticated);
+      } else {
+        setAuthState(AuthState.Unauthenticated);
+      }
+    });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   function handleAuthChange(newUserName, newAuthState) {
     setUserName(newUserName);
@@ -44,10 +63,10 @@ export default function App() {
             }
             exact
           />
-          <Route path="/play" element={<ProtectedRoute isAuthenticated={isAuthenticated}><Play userName={userName} /></ProtectedRoute>} />
+          <Route path="/play" element={<ProtectedRoute authState={authState}><Play userName={userName} /></ProtectedRoute>} />
           <Route path="/scoreboard" element={<Scoreboard />} />
           <Route path="/rules" element={<Rules />} />
-          <Route path="/settings" element={<ProtectedRoute isAuthenticated={isAuthenticated}><Settings userName={userName} onLogout={() => handleAuthChange('', AuthState.Unauthenticated)} /></ProtectedRoute>} />
+          <Route path="/settings" element={<ProtectedRoute authState={authState}><Settings userName={userName} onLogout={() => handleAuthChange('', AuthState.Unauthenticated)} /></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </div>
@@ -55,8 +74,11 @@ export default function App() {
   );
 }
 
-function ProtectedRoute({ isAuthenticated, children }) {
-  return isAuthenticated ? children : <Navigate to="/" replace />;
+function ProtectedRoute({ authState, children }) {
+  if (authState === AuthState.Unknown) {
+    return <main>Checking your session...</main>;
+  }
+  return authState === AuthState.Authenticated ? children : <Navigate to="/" replace />;
 }
 
 function NotFound() {

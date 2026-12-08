@@ -1,5 +1,6 @@
 import React from 'react';
 import { getUserStats, loadPreferences, loadSavedGame, updatePreferences } from '../storage';
+import { logoutUser } from '../auth';
 import { DIFFICULTIES } from '../play/computerOpponent';
 import './settings.css';
 
@@ -18,6 +19,7 @@ export function Settings({ userName, onLogout }) {
   const [savedGame] = React.useState(() => loadSavedGame(userName));
   const [difficulty, setDifficulty] = React.useState(() => loadPreferences(userName).difficulty);
   const [saved, setSaved] = React.useState(false);
+  const [logoutError, setLogoutError] = React.useState('');
 
   const counted = stats.wins + stats.losses + stats.draws;
   const winPercentage = counted > 0 ? `${Math.round((stats.wins / counted) * 100)}%` : 'No computer games yet';
@@ -29,9 +31,13 @@ export function Settings({ userName, onLogout }) {
     setSaved(true);
   }
 
-  function logout() {
-    localStorage.removeItem('userName');
-    onLogout();
+  async function logout() {
+    setLogoutError('');
+    if (await logoutUser()) {
+      onLogout();
+    } else {
+      setLogoutError('Unable to log out. Please try again.');
+    }
   }
 
   return (
@@ -66,7 +72,8 @@ export function Settings({ userName, onLogout }) {
           </span>
         </div>
         <button type="button" className="btn" onClick={logout}>Logout</button>
-        <span className="small fst-italic">Mock account: this data is stored only in this browser.</span>
+        {logoutError && <span role="alert" className="text-warning">{logoutError}</span>}
+        <span className="small fst-italic">Your game statistics and preferences are still stored only in this browser.</span>
       </section>
     </main>
   );
