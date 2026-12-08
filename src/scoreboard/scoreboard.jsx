@@ -1,38 +1,47 @@
 import React from 'react';
-import { getPlayerTotals } from '../storage';
+import { loadScoreboard } from '../gameApi';
 import './scoreboard.css';
 
-function buildRows(totals) {
-  return totals
-    .map((total) => ({
-      key: total.userName,
-      name: total.userName,
-      wins: total.wins,
-      losses: total.losses,
-      draws: total.draws,
-    }))
-    .sort((a, b) => b.wins - a.wins || a.losses - b.losses || a.name.localeCompare(b.name));
-}
-
 export function Scoreboard() {
-  const [totals, setTotals] = React.useState(() => getPlayerTotals());
+  const [rows, setRows] = React.useState(null);
+  const [loadFailed, setLoadFailed] = React.useState(false);
 
   React.useEffect(() => {
-    function refresh() {
-      setTotals(getPlayerTotals());
-    }
-
-    window.addEventListener('storage', refresh);
-    return () => window.removeEventListener('storage', refresh);
+    let ignore = false;
+    loadScoreboard()
+      .then((loaded) => {
+        if (!ignore) setRows(loaded);
+      })
+      .catch(() => {
+        if (!ignore) setLoadFailed(true);
+      });
+    return () => {
+      ignore = true;
+    };
   }, []);
 
-  const rows = buildRows(totals);
+  if (loadFailed) {
+    return (
+      <main className="scoreboard-page">
+        <p role="alert" className="text-warning">Unable to load the scoreboard. The service may be unavailable.</p>
+      </main>
+    );
+  }
+
+  if (!rows) {
+    return (
+      <main className="scoreboard-page">
+        <p>Loading the scoreboard...</p>
+      </main>
+    );
+  }
+
   const noCompletedGames = rows.every((row) => row.wins + row.losses + row.draws === 0);
 
   return (
     <main className="scoreboard-page">
       {noCompletedGames && (
-        <p>No completed games have been recorded in this browser yet, so every registered player starts at zero. Finish a game against the computer to appear on the scoreboard.</p>
+        <p>No games against the computer have been completed yet, so every registered player starts at zero. Finish a game against the computer to appear on the scoreboard.</p>
       )}
       <table className="scores">
         <thead>
@@ -46,9 +55,9 @@ export function Scoreboard() {
         </thead>
         <tbody>
           {rows.map((row, index) => (
-            <tr key={row.key}>
+            <tr key={row.userName}>
               <td>{index + 1}</td>
-              <td>{row.name}</td>
+              <td>{row.userName}</td>
               <td>{row.wins}</td>
               <td>{row.losses}</td>
               <td>{row.draws}</td>

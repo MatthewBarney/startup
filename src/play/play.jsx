@@ -6,14 +6,64 @@ import { MoveHistory } from './moveHistory';
 import { ActivityFeed } from './activityFeed';
 import { chooseComputerMove, DIFFICULTIES } from './computerOpponent';
 import { getGameStatus, getResignResult, getResult } from './gameStatus';
-import { addResult, buildGame, clearSavedGame, createGameId, getOutcome, loadPreferences, loadSavedGame, saveGame, updatePreferences } from '../storage';
+import { buildGame, createGameId } from '../storage';
+import { deleteSavedGame, loadPlayData, postResult, saveGame, savePreferences } from '../gameApi';
 import './play.css';
 
 const COMPUTER_DELAY_MS = 700;
 
+const DIFFICULTY_NOTES = {
+  Easy: 'Easy: the computer plays random legal moves.',
+  Medium: 'Medium: the computer asks the online Stockfish engine at search depth 5.',
+  Hard: 'Hard: the computer asks the online Stockfish engine at search depth 12.',
+};
+
 export function Play({ userName }) {
-  const [saved] = React.useState(() => loadSavedGame(userName));
-  const [preferences] = React.useState(() => loadPreferences(userName));
+  const [data, setData] = React.useState(null);
+  const [loadFailed, setLoadFailed] = React.useState(false);
+  const [attempt, setAttempt] = React.useState(0);
+
+  React.useEffect(() => {
+    let ignore = false;
+    setData(null);
+    setLoadFailed(false);
+    loadPlayData()
+      .then((loaded) => {
+        if (!ignore) setData(loaded);
+      })
+      .catch(() => {
+        if (!ignore) setLoadFailed(true);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [userName, attempt]);
+
+  if (loadFailed) {
+    return (
+      <main className="play-page">
+        <p role="alert" className="text-warning">Unable to load your game. The service may be unavailable.</p>
+        <button type="button" className="btn" onClick={() => setAttempt(attempt + 1)}>Try again</button>
+      </main>
+    );
+  }
+
+  if (!data) {
+    return (
+      <main className="play-page">
+        <p>Loading your game...</p>
+      </main>
+    );
+  }
+
+  return <PlayGame saved={data.saved} preferences={data.preferences} />;
+}
+
+function PlayGame({ saved, preferences }) {
+  const queue = React.useRef(Promise.resolve());
+  const [syncError, setSyncError] = React.useState(false);
+  const [usedFallback, setUsedFallback] = React.useState(false);
+  const [preferredDifficulty, setPreferredDifficulty] = React.useState(preferences.difficulty);
   const [game, setGame] = React.useState(() => (saved ? buildGame(saved.moves) : new Chess()));
   const [selectedSquare, setSelectedSquare] = React.useState(null);
   const [pendingPromotion, setPendingPromotion] = React.useState(null);
@@ -38,6 +88,13 @@ export function Play({ userName }) {
     });
   }
 
+  function enqueue(task) {
+    queue.current = queue.current
+      .then(task)
+      .then((ok) => setSyncError(!ok))
+      .catch(() => setSyncError(true));
+  }
+
   function makeMove(from, to, promotion) {
     if (result) return;
     const next = new Chess();
@@ -51,43 +108,45 @@ export function Play({ userName }) {
   }
 
   React.useEffect(() => {
-    updatePreferences(userName, { mode });
-  }, [userName, mode]);
-
-  React.useEffect(() => {
     if (result) return;
     if (moves.length > 0) {
-      saveGame(userName, { mode, difficulty, gameId, moves });
+      enqueue(() => saveGame({ mode, difficulty, gameId, moves }));
     } else {
-      clearSavedGame(userName);
+      enqueue(() => deleteSavedGame());
     }
-  }, [userName, game, result, mode, difficulty]);
+  }, [game, result, mode, difficulty]);
 
   React.useEffect(() => {
     if (!result) return;
-    addResult({
-      id: gameId,
-      userName,
-      mode,
-      difficulty: mode === 'computer' ? difficulty : null,
-      winner: result.winner,
-      reason: result.reason,
-      outcome: getOutcome(mode, result.winner),
-      moveCount: moves.length,
-      completedAt: new Date().toISOString(),
-    });
-    clearSavedGame(userName);
+    enqueue(() =>
+      postResult({
+        id: gameId,
+        mode,
+        difficulty: mode === 'computer' ? difficulty : null,
+        winner: result.winner,
+        reason: result.reason,
+        moveCount: moves.length,
+      })
+    );
   }, [result]);
 
   React.useEffect(() => {
     if (mode !== 'computer' || result || game.turn() !== 'b') return;
 
-    const timer = setTimeout(() => {
-      const move = chooseComputerMove(game, difficulty);
-      if (move) makeMove(move.from, move.to, move.promotion);
+    let ignore = false;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      const move = await chooseComputerMove(game, difficulty, controller.signal);
+      if (ignore || !move) return;
+      setUsedFallback(move.fallback);
+      makeMove(move.from, move.to, move.promotion);
     }, COMPUTER_DELAY_MS);
 
-    return () => clearTimeout(timer);
+    return () => {
+      ignore = true;
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [game, mode, result, difficulty]);
 
   function handleSquareClick(square, piece) {
@@ -118,19 +177,22 @@ export function Play({ userName }) {
     setResult(null);
     setConfirming(null);
     setResumed(false);
+    setUsedFallback(false);
     setGameId(createGameId());
   }
 
   function chooseDifficulty(level) {
     setDifficulty(level);
-    updatePreferences(userName, { difficulty: level });
+    setPreferredDifficulty(level);
+    enqueue(() => savePreferences({ difficulty: level }));
   }
 
   function startGame(newMode) {
     if (newMode === 'computer') {
-      setDifficulty(loadPreferences(userName).difficulty);
+      setDifficulty(preferredDifficulty);
     }
     setMode(newMode);
+    enqueue(() => savePreferences({ mode: newMode }));
     resetGame();
   }
 
@@ -173,7 +235,7 @@ export function Play({ userName }) {
         <button type="button" className={`btn${mode === 'computer' ? ' active-mode' : ''}`} aria-pressed={mode === 'computer'} onClick={() => requestStart('computer')}>Play Computer</button>
       </div>
       {resumed && (
-        <p className="mode-note small fst-italic">Resumed your unfinished game from this browser.</p>
+        <p className="mode-note small fst-italic">Resumed your unfinished game.</p>
       )}
       {mode === 'friend' && (
         <p className="mode-note small fst-italic">Two players share this device and take turns, or one person can play both sides.</p>
@@ -188,8 +250,14 @@ export function Play({ userName }) {
               </button>
             ))}
           </div>
-          <p className="small fst-italic">Difficulty is mocked for now: Easy, Medium and Hard all play a random legal move. A real chess engine will be connected later.</p>
+          <p className="small fst-italic">{DIFFICULTY_NOTES[difficulty]}</p>
         </div>
+      )}
+      {syncError && (
+        <p role="alert" className="text-warning small">Unable to reach the service. Your game may not be saved.</p>
+      )}
+      {mode === 'computer' && usedFallback && (
+        <p role="status" className="small fst-italic">The online engine was unavailable, so the computer played a random move.</p>
       )}
       <div className="game-status" aria-live="polite">
         <p className="turn">{status.turnText}</p>

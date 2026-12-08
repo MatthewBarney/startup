@@ -1,5 +1,5 @@
 import React from 'react';
-import { getUserStats, loadPreferences, loadSavedGame, updatePreferences } from '../storage';
+import { loadAccountData, savePreferences } from '../gameApi';
 import { logoutUser } from '../auth';
 import { DIFFICULTIES } from '../play/computerOpponent';
 import './settings.css';
@@ -15,20 +15,43 @@ function describeSavedGame(savedGame) {
 }
 
 export function Settings({ userName, onLogout }) {
-  const [stats] = React.useState(() => getUserStats(userName));
-  const [savedGame] = React.useState(() => loadSavedGame(userName));
-  const [difficulty, setDifficulty] = React.useState(() => loadPreferences(userName).difficulty);
+  const [account, setAccount] = React.useState(null);
+  const [loadFailed, setLoadFailed] = React.useState(false);
+  const [difficulty, setDifficulty] = React.useState('Medium');
   const [saved, setSaved] = React.useState(false);
+  const [saveError, setSaveError] = React.useState(false);
   const [logoutError, setLogoutError] = React.useState('');
 
-  const counted = stats.wins + stats.losses + stats.draws;
-  const winPercentage = counted > 0 ? `${Math.round((stats.wins / counted) * 100)}%` : 'No computer games yet';
+  React.useEffect(() => {
+    let ignore = false;
+    loadAccountData()
+      .then((loaded) => {
+        if (ignore) return;
+        setAccount(loaded);
+        setDifficulty(loaded.preferences.difficulty);
+      })
+      .catch(() => {
+        if (!ignore) setLoadFailed(true);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [userName]);
 
-  function changeDifficulty(event) {
+  async function changeDifficulty(event) {
     const level = event.target.value;
     setDifficulty(level);
-    updatePreferences(userName, { difficulty: level });
-    setSaved(true);
+    setSaved(false);
+    setSaveError(false);
+    try {
+      if (await savePreferences({ difficulty: level })) {
+        setSaved(true);
+      } else {
+        setSaveError(true);
+      }
+    } catch {
+      setSaveError(true);
+    }
   }
 
   async function logout() {
@@ -39,6 +62,28 @@ export function Settings({ userName, onLogout }) {
       setLogoutError('Unable to log out. Please try again.');
     }
   }
+
+  if (loadFailed) {
+    return (
+      <main className="settings-page">
+        <p role="alert" className="text-warning">Unable to load your account information. The service may be unavailable.</p>
+        <button type="button" className="btn" onClick={logout}>Logout</button>
+        {logoutError && <span role="alert" className="text-warning">{logoutError}</span>}
+      </main>
+    );
+  }
+
+  if (!account) {
+    return (
+      <main className="settings-page">
+        <p>Loading your account...</p>
+      </main>
+    );
+  }
+
+  const { stats, savedGame } = account;
+  const counted = stats.wins + stats.losses + stats.draws;
+  const winPercentage = counted > 0 ? `${Math.round((stats.wins / counted) * 100)}%` : 'No computer games yet';
 
   return (
     <main className="settings-page">
@@ -68,12 +113,12 @@ export function Settings({ userName, onLogout }) {
             ))}
           </select>
           <span className="small fst-italic" aria-live="polite">
-            {saved ? 'Preference saved. ' : ''}Difficulty is mocked: every level currently plays random legal moves.
+            {saved ? 'Preference saved. ' : ''}
           </span>
+          {saveError && <span role="alert" className="text-warning">Unable to save your preference. Please try again.</span>}
         </div>
         <button type="button" className="btn" onClick={logout}>Logout</button>
         {logoutError && <span role="alert" className="text-warning">{logoutError}</span>}
-        <span className="small fst-italic">Your game statistics and preferences are still stored only in this browser.</span>
       </section>
     </main>
   );
