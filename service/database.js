@@ -14,6 +14,10 @@ async function connect() {
   db = client.db('startup');
   await db.command({ ping: 1 });
   await db.collection('users').createIndex({ usernameKey: 1 }, { unique: true });
+  await db.collection('savedGames').createIndex({ usernameKey: 1 }, { unique: true });
+  await db.collection('results').createIndex({ id: 1 }, { unique: true });
+  await db.collection('results').createIndex({ usernameKey: 1 });
+  await db.collection('preferences').createIndex({ usernameKey: 1 }, { unique: true });
 }
 
 function collection(name) {
@@ -42,9 +46,91 @@ async function removeUserToken(token) {
   await collection('users').updateOne({ token }, { $unset: { token: 1 } });
 }
 
-async function getUsernames() {
-  const users = await collection('users').find({}, { projection: { username: 1, _id: 0 } }).toArray();
-  return users.map((user) => user.username);
+const hidden = { projection: { _id: 0, usernameKey: 0 } };
+
+async function retryOnDuplicate(operation) {
+  try {
+    return await operation();
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    return operation();
+  }
+}
+
+function getSavedGame(usernameKey) {
+  return collection('savedGames').findOne({ usernameKey }, hidden);
+}
+
+function findResult(id) {
+  return collection('results').findOne({ id }, { projection: { _id: 0 } });
+}
+
+async function saveGame(usernameKey, username, game) {
+  if (await findResult(game.gameId)) return null;
+
+  const saved = { username, ...game, savedAt: new Date().toISOString() };
+  await retryOnDuplicate(() =>
+    collection('savedGames').updateOne({ usernameKey }, { $set: saved }, { upsert: true })
+  );
+
+  if (await findResult(game.gameId)) {
+    await deleteSavedGame(usernameKey, game.gameId);
+    return null;
+  }
+  return saved;
+}
+
+async function deleteSavedGame(usernameKey, gameId) {
+  const filter = gameId === undefined ? { usernameKey } : { usernameKey, gameId };
+  await collection('savedGames').deleteOne(filter);
+}
+
+async function addResult(result) {
+  try {
+    await collection('results').insertOne({ ...result });
+    return { result, created: true };
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    return { result: await findResult(result.id), created: false };
+  }
+}
+
+function getResults(usernameKey) {
+  return collection('results')
+    .find({ usernameKey }, { projection: { _id: 0 }, sort: { completedAt: 1 } })
+    .toArray();
+}
+
+function getPreferences(usernameKey) {
+  return collection('preferences').findOne({ usernameKey }, hidden);
+}
+
+async function updatePreferences(usernameKey, changes, defaults) {
+  const missing = {};
+  Object.keys(defaults).forEach((field) => {
+    if (!(field in changes)) missing[field] = defaults[field];
+  });
+
+  await retryOnDuplicate(() =>
+    collection('preferences').updateOne(
+      { usernameKey },
+      { $set: changes, $setOnInsert: missing },
+      { upsert: true }
+    )
+  );
+  return getPreferences(usernameKey);
+}
+
+function getRegisteredUsers() {
+  return collection('users')
+    .find({}, { projection: { _id: 0, username: 1, usernameKey: 1 } })
+    .toArray();
+}
+
+function getAllOutcomes() {
+  return collection('results')
+    .find({}, { projection: { _id: 0, usernameKey: 1, outcome: 1 } })
+    .toArray();
 }
 
 module.exports = {
@@ -54,7 +140,16 @@ module.exports = {
   addUser,
   setUserToken,
   removeUserToken,
-  getUsernames,
+  getSavedGame,
+  saveGame,
+  deleteSavedGame,
+  findResult,
+  addResult,
+  getResults,
+  getPreferences,
+  updatePreferences,
+  getRegisteredUsers,
+  getAllOutcomes,
   users: () => collection('users'),
   savedGames: () => collection('savedGames'),
   results: () => collection('results'),

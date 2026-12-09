@@ -7,10 +7,6 @@ const app = express();
 
 const authCookieName = 'token';
 
-let savedGames = [];
-let results = [];
-let preferences = [];
-
 const modes = ['friend', 'computer'];
 const difficulties = ['Easy', 'Medium', 'Hard'];
 const defaultPreferences = { mode: 'friend', difficulty: 'Medium' };
@@ -94,8 +90,8 @@ apiRouter.get('/auth/me', verifyAuth, (req, res) => {
   res.send(publicUser(req.user));
 });
 
-apiRouter.get('/game', verifyAuth, (req, res) => {
-  const game = getSavedGame(req.user.username);
+apiRouter.get('/game', verifyAuth, async (req, res) => {
+  const game = await database.getSavedGame(req.user.usernameKey);
   if (!game) {
     res.status(404).send({ msg: 'No saved game' });
     return;
@@ -103,66 +99,69 @@ apiRouter.get('/game', verifyAuth, (req, res) => {
   res.send(game);
 });
 
-apiRouter.put('/game', verifyAuth, (req, res) => {
+apiRouter.put('/game', verifyAuth, async (req, res) => {
   const { game, error } = validateGame(req.body);
   if (error) {
     res.status(400).send({ msg: error });
     return;
   }
 
-  if (findResult(game.gameId)) {
+  const saved = await database.saveGame(req.user.usernameKey, req.user.username, game);
+  if (!saved) {
     res.status(409).send({ msg: 'That game is already finished' });
     return;
   }
 
-  res.send(saveGame(req.user.username, game));
+  res.send(saved);
 });
 
-apiRouter.delete('/game', verifyAuth, (req, res) => {
-  deleteSavedGame(req.user.username);
+apiRouter.delete('/game', verifyAuth, async (req, res) => {
+  await database.deleteSavedGame(req.user.usernameKey);
   res.status(204).end();
 });
 
-apiRouter.post('/results', verifyAuth, (req, res) => {
+apiRouter.post('/results', verifyAuth, async (req, res) => {
   const { result, error } = validateResult(req.body);
   if (error) {
     res.status(400).send({ msg: error });
     return;
   }
 
-  const existing = findResult(result.id);
-  if (existing) {
-    if (existing.userName !== req.user.username) {
-      res.status(409).send({ msg: 'That game id is already in use' });
-      return;
-    }
-    res.send(existing);
+  const { result: stored, created } = await database.addResult({
+    ...result,
+    userName: req.user.username,
+    usernameKey: req.user.usernameKey,
+    outcome: getOutcome(result.mode, result.winner),
+    completedAt: new Date().toISOString(),
+  });
+
+  if (stored.usernameKey !== req.user.usernameKey) {
+    res.status(409).send({ msg: 'That game id is already in use' });
     return;
   }
 
-  const saved = addResult(req.user.username, result);
-  const current = getSavedGame(req.user.username);
-  if (current && current.gameId === saved.id) {
-    deleteSavedGame(req.user.username);
-  }
-  res.status(201).send(saved);
+  await database.deleteSavedGame(req.user.usernameKey, stored.id);
+  res.status(created ? 201 : 200).send(publicResult(stored));
 });
 
-apiRouter.get('/results', verifyAuth, (req, res) => {
-  res.send(getResults(req.user.username));
+apiRouter.get('/results', verifyAuth, async (req, res) => {
+  const results = await database.getResults(req.user.usernameKey);
+  res.send(results.map(publicResult));
 });
 
-apiRouter.get('/preferences', verifyAuth, (req, res) => {
-  res.send(getPreferences(req.user.username));
+apiRouter.get('/preferences', verifyAuth, async (req, res) => {
+  const saved = await database.getPreferences(req.user.usernameKey);
+  res.send(publicPreferences(saved));
 });
 
-apiRouter.put('/preferences', verifyAuth, (req, res) => {
+apiRouter.put('/preferences', verifyAuth, async (req, res) => {
   const { changes, error } = validatePreferences(req.body);
   if (error) {
     res.status(400).send({ msg: error });
     return;
   }
-  res.send(updatePreferences(req.user.username, changes));
+  const saved = await database.updatePreferences(req.user.usernameKey, changes, defaultPreferences);
+  res.send(publicPreferences(saved));
 });
 
 apiRouter.get('/scoreboard', async (_req, res) => {
@@ -299,58 +298,24 @@ function getOutcome(mode, winner) {
   return winner === 'White' ? 'win' : 'loss';
 }
 
-function getSavedGame(username) {
-  return savedGames.find((game) => game.username === username);
+function publicResult(result) {
+  const { usernameKey, ...rest } = result;
+  return rest;
 }
 
-function saveGame(username, game) {
-  deleteSavedGame(username);
-  const saved = { username, ...game, savedAt: new Date().toISOString() };
-  savedGames.push(saved);
-  return saved;
-}
-
-function deleteSavedGame(username) {
-  savedGames = savedGames.filter((game) => game.username !== username);
-}
-
-function findResult(id) {
-  return results.find((result) => result.id === id);
-}
-
-function addResult(username, result) {
-  const saved = {
-    ...result,
-    userName: username,
-    outcome: getOutcome(result.mode, result.winner),
-    completedAt: new Date().toISOString(),
+function publicPreferences(saved) {
+  return {
+    mode: saved?.mode ?? defaultPreferences.mode,
+    difficulty: saved?.difficulty ?? defaultPreferences.difficulty,
   };
-  results.push(saved);
-  return saved;
-}
-
-function getResults(username) {
-  return results.filter((result) => result.userName === username);
-}
-
-function getPreferences(username) {
-  const saved = preferences.find((entry) => entry.username === username);
-  return saved ? { mode: saved.mode, difficulty: saved.difficulty } : { ...defaultPreferences };
-}
-
-function updatePreferences(username, changes) {
-  const updated = { username, ...getPreferences(username), ...changes };
-  preferences = preferences.filter((entry) => entry.username !== username);
-  preferences.push(updated);
-  return { mode: updated.mode, difficulty: updated.difficulty };
 }
 
 async function getScoreboard() {
-  const usernames = await database.getUsernames();
-  const rows = usernames.map((username) => {
-    const own = getResults(username);
+  const [users, outcomes] = await Promise.all([database.getRegisteredUsers(), database.getAllOutcomes()]);
+  const rows = users.map((user) => {
+    const own = outcomes.filter((result) => result.usernameKey === user.usernameKey);
     return {
-      userName: username,
+      userName: user.username,
       completed: own.length,
       wins: own.filter((result) => result.outcome === 'win').length,
       losses: own.filter((result) => result.outcome === 'loss').length,
