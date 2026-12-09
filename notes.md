@@ -30,5 +30,9 @@ I learned how React uses state to update a website dynamically without reloading
 
 I learned how the frontend and backend communicate through HTTP requests and how Express endpoints can handle user authentication and game data. I also learned how password hashing and authentication cookies work together to protect user accounts.
 
+## Database
+
+I learned how to connect an Express backend to MongoDB and store application data permanently instead of using temporary server memory. I also learned how to use database queries, unique indexes, and asynchronous operations to manage user accounts and prevent duplicate records.
+
 
 **I love programming**
