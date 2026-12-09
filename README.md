@@ -121,8 +121,8 @@ For this deliverable I did the following. I checked the box `[x]` and added a de
 For this deliverable I did the following. I checked the box `[x]` and added a description for things I completed.
 
 - [x] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits)
-- [x] **Stores data in MongoDB** - I did not complete this part of the deliverable.
-- [x] **Stores credentials in MongoDB** - I did not complete this part of the deliverable.
+- [x] **Stores data in MongoDB** - I used MongoDB to persist saved games, completed game results, user preferences, and the data used to generate the scoreboard.
+- [x] **Stores credentials in MongoDB** - I stored usernames, bcrypt password hashes, and authentication tokens in MongoDB so accounts and sessions persist after server restarts.
 
 ## 🚀 WebSocket deliverable
 
