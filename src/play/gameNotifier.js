@@ -17,10 +17,11 @@ function describeEvent(event) {
   if (event.type === GameEvent.PlayerJoined) {
     return `${event.username} joined.`;
   }
-  const game = event.mode === 'computer' ? `a game against the computer (${event.difficulty})` : 'a two-player game';
   if (event.type === GameEvent.GameStarted) {
+    const game = event.mode === 'computer' && event.difficulty ? `a game against the computer (${event.difficulty})` : event.mode === 'computer' ? 'a game against the computer' : 'a two-player game';
     return `${event.username} started ${game}.`;
   }
+  const game = event.mode === 'computer' ? 'a game against the computer' : 'a two-player game';
   const outcome = event.winner ? `${event.winner} won` : 'it was a draw';
   return `${event.username} finished ${game}: ${outcome} by ${event.reason}.`;
 }
@@ -48,6 +49,7 @@ class GameEventNotifier {
   status = ConnectionStatus.Disconnected;
   reconnectTimer = null;
   stopped = false;
+  generation = 0;
 
   addHandler(handler) {
     if (this.handlers.includes(handler)) return;
@@ -90,6 +92,9 @@ class GameEventNotifier {
   connect() {
     if (this.socket || this.stopped || this.handlers.length === 0) return;
     const protocol = window.location.protocol === 'http:' ? 'ws' : 'wss';
+    clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+    this.generation++;
     const socket = new WebSocket(`${protocol}://${window.location.host}/ws`);
     this.socket = socket;
     this.setStatus(ConnectionStatus.Connecting);
@@ -121,7 +126,10 @@ class GameEventNotifier {
     this.reconnectTimer = setTimeout(async () => {
       this.reconnectTimer = null;
       if (this.stopped || this.handlers.length === 0) return;
-      if (!(await this.sessionIsValid())) {
+      const generation = this.generation;
+      const valid = await this.sessionIsValid();
+      if (generation !== this.generation) return;
+      if (!valid) {
         this.stopped = true;
         return;
       }
@@ -140,6 +148,7 @@ class GameEventNotifier {
 
   disconnect() {
     this.stopped = false;
+    this.generation++;
     clearTimeout(this.reconnectTimer);
     this.reconnectTimer = null;
     const socket = this.socket;

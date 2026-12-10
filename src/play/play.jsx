@@ -4,6 +4,7 @@ import { ChessBoard } from './chessBoard';
 import { PromotionChoice } from './promotionChoice';
 import { MoveHistory } from './moveHistory';
 import { ActivityFeed } from './activityFeed';
+import { GameEvent, GameNotifier, ConnectionStatus } from './gameNotifier';
 import { chooseComputerMove, DIFFICULTIES } from './computerOpponent';
 import { getGameStatus, getResignResult, getResult } from './gameStatus';
 import { buildGame, createGameId } from '../storage';
@@ -72,6 +73,11 @@ function PlayGame({ saved, preferences }) {
   const [difficulty, setDifficulty] = React.useState(saved ? saved.difficulty : preferences.difficulty);
   const [gameId, setGameId] = React.useState(() => (saved ? saved.gameId : createGameId()));
   const [resumed, setResumed] = React.useState(Boolean(saved));
+  const latest = React.useRef({});
+  const announcedStart = React.useRef(saved ? saved.gameId : null);
+  const announcedCompletion = React.useRef(null);
+  const mounted = React.useRef(true);
+  latest.current = { mode, difficulty, gameId };
 
   const status = getGameStatus(game, result, mode);
   const moves = game.history();
@@ -90,6 +96,34 @@ function PlayGame({ saved, preferences }) {
   function enqueue(task) {
     enqueueWrite(task).then((ok) => setSyncError(!ok));
   }
+
+  function announceStart() {
+    const current = latest.current;
+    if (announcedStart.current === current.gameId) return;
+    const details = current.mode === 'computer' ? { mode: current.mode, difficulty: current.difficulty } : { mode: current.mode };
+    if (GameNotifier.broadcastEvent(GameEvent.GameStarted, details)) {
+      announcedStart.current = current.gameId;
+    }
+  }
+
+  React.useEffect(() => {
+    mounted.current = true;
+    function handleStatus(connectionStatus) {
+      if (connectionStatus !== ConnectionStatus.Connected) return;
+      GameNotifier.broadcastEvent(GameEvent.PlayerJoined);
+      announceStart();
+    }
+    GameNotifier.addStatusHandler(handleStatus);
+    handleStatus(GameNotifier.getStatus());
+    return () => {
+      mounted.current = false;
+      GameNotifier.removeStatusHandler(handleStatus);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    announceStart();
+  }, [gameId]);
 
   function makeMove(from, to, promotion) {
     if (result) return;
@@ -114,7 +148,9 @@ function PlayGame({ saved, preferences }) {
 
   React.useEffect(() => {
     if (!result) return;
-    enqueue(() =>
+    const completedId = gameId;
+    const completedMode = mode;
+    enqueueWrite(() =>
       postResult({
         id: gameId,
         mode,
@@ -123,7 +159,12 @@ function PlayGame({ saved, preferences }) {
         reason: result.reason,
         moveCount: moves.length,
       })
-    );
+    ).then((ok) => {
+      setSyncError(!ok);
+      if (!ok || !mounted.current || announcedCompletion.current === completedId) return;
+      announcedCompletion.current = completedId;
+      GameNotifier.broadcastEvent(GameEvent.GameCompleted, { mode: completedMode, winner: result.winner, reason: result.reason });
+    });
   }, [result]);
 
   React.useEffect(() => {
