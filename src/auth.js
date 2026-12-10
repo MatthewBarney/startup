@@ -1,4 +1,5 @@
 import { waitForPendingWrites } from './gameApi';
+import { GameNotifier } from './play/gameNotifier';
 
 const UNAVAILABLE_MESSAGE = 'The service is unavailable. Please try again later.';
 
@@ -37,6 +38,7 @@ export async function logoutUser() {
   try {
     await waitForPendingWrites();
     const response = await fetch('/api/auth/logout', { method: 'DELETE' });
+    if (response.ok) GameNotifier.disconnect();
     return response.ok;
   } catch {
     return false;

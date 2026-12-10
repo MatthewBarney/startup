@@ -17,16 +17,15 @@ export function ActivityFeed() {
 
   return (
     <div className="activity-feed">
-      <h2>Simulated remote activity</h2>
-      <p className="small fst-italic">These events are simulated by a timer in your browser. No other real players are connected. Real-time multiplayer will use WebSockets in a future deliverable.</p>
+      <h2>Activity</h2>
       {events.length === 0 ? (
-        <p>Waiting for simulated events...</p>
+        <p>Waiting for activity...</p>
       ) : (
         <ul>
           {events.map((event) => (
             <li key={event.id}>
               <span className="event-time">{event.time.toLocaleTimeString()}</span>
-              <span>[Simulated] {event.message}</span>
+              <span>{event.message}</span>
             </li>
           ))}
         </ul>
