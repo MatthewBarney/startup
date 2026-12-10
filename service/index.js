@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const express = require('express');
 const uuid = require('uuid');
 const database = require('./database');
+const { peerProxy } = require('./peerProxy');
 const app = express();
 
 const authCookieName = 'token';
@@ -346,9 +347,10 @@ database
   .connect()
   .then(() => {
     console.log('Connected to the database');
-    app.listen(port, () => {
+    const httpService = app.listen(port, () => {
       console.log(`Listening on port ${port}`);
     });
+    peerProxy(httpService);
   })
   .catch((error) => {
     console.log(`Unable to connect to the database (${error.name})`);
