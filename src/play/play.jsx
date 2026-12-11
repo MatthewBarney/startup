@@ -77,7 +77,7 @@ function PlayGame({ saved, preferences }) {
   const announcedStart = React.useRef(saved ? saved.gameId : null);
   const announcedCompletion = React.useRef(null);
   const mounted = React.useRef(true);
-  latest.current = { mode, difficulty, gameId };
+  latest.current = { mode, difficulty, gameId, over: Boolean(result) };
 
   const status = getGameStatus(game, result, mode);
   const moves = game.history();
@@ -99,7 +99,7 @@ function PlayGame({ saved, preferences }) {
 
   function announceStart() {
     const current = latest.current;
-    if (announcedStart.current === current.gameId) return;
+    if (current.over || announcedStart.current === current.gameId) return;
     const details = current.mode === 'computer' ? { mode: current.mode, difficulty: current.difficulty } : { mode: current.mode };
     if (GameNotifier.broadcastEvent(GameEvent.GameStarted, details)) {
       announcedStart.current = current.gameId;
