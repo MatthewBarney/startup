@@ -6,7 +6,7 @@ import { Unauthenticated } from './unauthenticated';
 export function Home({ userName, authState, onAuthChange }) {
   return (
     <main>
-      <p>Welcome to 6D Chess! Play a game, check the scoreboard or review the rules using the links above.</p>
+      <p>Welcome to 6D Chess!</p>
       {authState === AuthState.Unknown && <p>Checking your session...</p>}
       {authState === AuthState.Authenticated && (
         <Authenticated userName={userName} onLogout={() => onAuthChange('', AuthState.Unauthenticated)} />
