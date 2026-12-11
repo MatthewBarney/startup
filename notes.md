@@ -34,5 +34,9 @@ I learned how the frontend and backend communicate through HTTP requests and how
 
 I learned how to connect an Express backend to MongoDB and store application data permanently instead of using temporary server memory. I also learned how to use database queries, unique indexes, and asynchronous operations to manage user accounts and prevent duplicate records.
 
+## WebSocket
+
+I learned how WebSockets allow the frontend and backend to communicate in real time without constantly making HTTP requests. I also learned how to broadcast events between connected users and manage connections, authentication and reconnection.
+
 
 **I love programming**
