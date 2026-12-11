@@ -13,12 +13,6 @@ import './play.css';
 
 const COMPUTER_DELAY_MS = 700;
 
-const DIFFICULTY_NOTES = {
-  Easy: 'Easy: the computer plays random legal moves.',
-  Medium: 'Medium: the computer asks the online Stockfish engine at search depth 5.',
-  Hard: 'Hard: the computer asks the online Stockfish engine at search depth 12.',
-};
-
 export function Play({ userName }) {
   const [data, setData] = React.useState(null);
   const [loadFailed, setLoadFailed] = React.useState(false);
