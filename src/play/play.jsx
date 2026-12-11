@@ -280,7 +280,6 @@ function PlayGame({ saved, preferences }) {
                   </button>
                 ))}
               </div>
-              <p className="small fst-italic">{DIFFICULTY_NOTES[difficulty]}</p>
             </div>
           )}
           {syncError && (
