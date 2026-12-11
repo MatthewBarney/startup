@@ -128,9 +128,9 @@ For this deliverable I did the following. I checked the box `[x]` and added a de
 
 For this deliverable I did the following. I checked the box `[x]` and added a description for things I completed.
 
-- [ ] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits)
-- [ ] **Backend listens for WebSocket connection** - I did not complete this part of the deliverable.
-- [ ] **Frontend makes WebSocket connection** - I did not complete this part of the deliverable.
-- [ ] **Data sent over WebSocket connection** - I did not complete this part of the deliverable.
-- [ ] **WebSocket data displayed** - I did not complete this part of the deliverable.
-- [ ] **Application is fully functional** - I did not complete this part of the deliverable.
+- [x] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits)
+- [x] **Backend listens for WebSocket connection** - I implemented an authenticated WebSocket server using the ws package on my existing Express backend.
+- [x] **Frontend makes WebSocket connection** - I connected the React frontend to the WebSocket server and implemented automatic reconnection and connection cleanup.
+- [x] **Data sent over WebSocket connection** -  I broadcast real player-joined, game-started and game-completed events between connected users.
+- [x] **WebSocket data displayed** - I created a live activity feed that displays the five most recent player activity events with timestamps and connection status.
+- [x] **Application is fully functional** - I replaced all simulated functionality with real services and tested authentication, chess gameplay, database persistence and WebSocket communication.
