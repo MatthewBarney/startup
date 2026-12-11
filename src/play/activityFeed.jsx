@@ -33,14 +33,6 @@ export function ActivityFeed() {
       <p>
         Connection: <strong>{STATUS_TEXT[status]}</strong>
       </p>
-      <p className="small fst-italic">This feed shows activity from other connected players. Your own activity is not listed.</p>
-      {status !== ConnectionStatus.Connected && (
-        <p role="status" className="small text-warning">
-          {status === ConnectionStatus.Connecting
-            ? 'Connecting to live activity. You can keep playing.'
-            : 'Live activity is disconnected and will reconnect when possible. You can keep playing.'}
-        </p>
-      )}
       {events.length === 0 ? (
         <p>{status === ConnectionStatus.Connected ? 'No activity yet. Events from other players will appear here.' : 'No activity to show.'}</p>
       ) : (

@@ -146,8 +146,41 @@
   filter: brightness(1.1);
 }
 
-.game-area {
+.game-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 1.5rem;
   width: 100%;
+  align-items: start;
+}
+
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.center-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.game-modes {
+  flex-direction: column;
+}
+
+@media (max-width: 1250px) {
+  .game-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .center-panel {
+    order: -1;
+  }
 }
 
 .move-history {
@@ -245,4 +278,12 @@
 
 .activity-feed .event-time {
   color: #d9b46a;
+}
+
+.side-panel .difficulty .btn {
+  padding: 0.5rem 0.9rem;
+}
+
+.side-panel .difficulty > div {
+  gap: 0.5rem !important;
 }

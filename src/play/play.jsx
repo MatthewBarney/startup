@@ -267,68 +267,68 @@ function PlayGame({ saved, preferences }) {
 
   return (
     <main className="play-page">
-      <div className="game-modes d-flex flex-wrap justify-content-center gap-3">
-        <button type="button" className={`btn${mode === 'friend' ? ' active-mode' : ''}`} aria-pressed={mode === 'friend'} onClick={() => requestStart('friend')}>Play with friend</button>
-        <button type="button" className={`btn${mode === 'computer' ? ' active-mode' : ''}`} aria-pressed={mode === 'computer'} onClick={() => requestStart('computer')}>Play Computer</button>
-      </div>
-      {resumed && (
-        <p className="mode-note small fst-italic">Resumed your unfinished game.</p>
-      )}
-      {mode === 'friend' && (
-        <p className="mode-note small fst-italic">Two players share this device and take turns, or one person can play both sides.</p>
-      )}
-      {mode === 'computer' && (
-        <div className="difficulty d-flex flex-column align-items-center gap-2">
-          <div className="d-flex flex-wrap justify-content-center align-items-center gap-3" role="group" aria-label="Computer difficulty">
-            <span>Difficulty:</span>
-            {DIFFICULTIES.map((level) => (
-              <button key={level} type="button" className={`btn${difficulty === level ? ' active-mode' : ''}`} aria-pressed={difficulty === level} onClick={() => chooseDifficulty(level)}>
-                {level}
-              </button>
-            ))}
+      <div className="game-layout">
+        <div className="side-panel">
+          <div className="game-modes d-flex flex-wrap justify-content-center gap-3">
+            <button type="button" className={`btn${mode === 'friend' ? ' active-mode' : ''}`} aria-pressed={mode === 'friend'} onClick={() => requestStart('friend')}>Play with friend</button>
+            <button type="button" className={`btn${mode === 'computer' ? ' active-mode' : ''}`} aria-pressed={mode === 'computer'} onClick={() => requestStart('computer')}>Play Computer</button>
           </div>
-          <p className="small fst-italic">{DIFFICULTY_NOTES[difficulty]}</p>
+          {resumed && (
+            <p className="mode-note small fst-italic">Resumed your unfinished game.</p>
+          )}
+          {mode === 'computer' && (
+            <div className="difficulty d-flex flex-column align-items-center gap-2">
+              <div className="d-flex flex-wrap justify-content-center align-items-center gap-3" role="group" aria-label="Computer difficulty">
+                <span>Difficulty:</span>
+                {DIFFICULTIES.map((level) => (
+                  <button key={level} type="button" className={`btn${difficulty === level ? ' active-mode' : ''}`} aria-pressed={difficulty === level} onClick={() => chooseDifficulty(level)}>
+                    {level}
+                  </button>
+                ))}
+              </div>
+              <p className="small fst-italic">{DIFFICULTY_NOTES[difficulty]}</p>
+            </div>
+          )}
+          {syncError && (
+            <p role="alert" className="text-warning small">Unable to reach the service. Your game may not be saved.</p>
+          )}
+          {mode === 'computer' && usedFallback && (
+            <p role="status" className="small fst-italic">The online engine was unavailable, so the computer played a random move.</p>
+          )}
         </div>
-      )}
-      {syncError && (
-        <p role="alert" className="text-warning small">Unable to reach the service. Your game may not be saved.</p>
-      )}
-      {mode === 'computer' && usedFallback && (
-        <p role="status" className="small fst-italic">The online engine was unavailable, so the computer played a random move.</p>
-      )}
-      <div className="game-status" aria-live="polite">
-        <p className="turn">{status.turnText}</p>
-        {status.message && <p className="message">{status.message}</p>}
-      </div>
-      <div className="game-controls d-flex flex-column align-items-center gap-2">
-        {confirmation && (
-          <div className="d-flex flex-wrap justify-content-center align-items-center gap-3">
-            <span>{confirmation.text}</span>
-            <button type="button" className="btn" onClick={confirmation.action}>{confirmation.yes}</button>
-            <button type="button" className="btn" onClick={() => setConfirming(null)}>Cancel</button>
+        <div className="center-panel">
+          <div className="game-status" aria-live="polite">
+            <p className="turn">{status.turnText}</p>
+            {status.message && <p className="message">{status.message}</p>}
           </div>
-        )}
-        {!confirmation && result && (
-          <button type="button" className="btn" onClick={resetGame}>New Game</button>
-        )}
-        {!confirmation && !result && (
-          <div className="d-flex flex-wrap justify-content-center gap-3">
-            <button type="button" className="btn" onClick={requestRestart}>Restart Game</button>
-            <button type="button" className="btn" onClick={() => setConfirming('resign')}>Resign as {resignName}</button>
+          <div className="board">
+            <ChessBoard board={game.board()} selectedSquare={selectedSquare} legalMoves={legalMoves} onSquareClick={handleSquareClick} />
           </div>
-        )}
-        {!result && (
-          <p className="small fst-italic">Restarting abandons the game without counting it as completed. Only checkmate, a draw or resignation completes a game.</p>
-        )}
-      </div>
-      {pendingPromotion && (
-        <PromotionChoice onChoose={(type) => makeMove(pendingPromotion.from, pendingPromotion.to, type)} onCancel={cancelPromotion} />
-      )}
-      <div className="game-area d-flex flex-wrap justify-content-center align-items-start gap-4">
-        <div className="board">
-          <ChessBoard board={game.board()} selectedSquare={selectedSquare} legalMoves={legalMoves} onSquareClick={handleSquareClick} />
+          <div className="game-controls d-flex flex-column align-items-center gap-2">
+            {confirmation && (
+              <div className="d-flex flex-wrap justify-content-center align-items-center gap-3">
+                <span>{confirmation.text}</span>
+                <button type="button" className="btn" onClick={confirmation.action}>{confirmation.yes}</button>
+                <button type="button" className="btn" onClick={() => setConfirming(null)}>Cancel</button>
+              </div>
+            )}
+            {!confirmation && result && (
+              <button type="button" className="btn" onClick={resetGame}>New Game</button>
+            )}
+            {!confirmation && !result && (
+              <div className="d-flex flex-wrap justify-content-center gap-3">
+                <button type="button" className="btn" onClick={requestRestart}>Restart Game</button>
+                <button type="button" className="btn" onClick={() => setConfirming('resign')}>Resign as {resignName}</button>
+              </div>
+            )}
+          </div>
+          {pendingPromotion && (
+            <PromotionChoice onChoose={(type) => makeMove(pendingPromotion.from, pendingPromotion.to, type)} onCancel={cancelPromotion} />
+          )}
         </div>
-        <MoveHistory moves={moves} />
+        <div className="side-panel">
+          <MoveHistory moves={moves} />
+        </div>
       </div>
       <ActivityFeed />
     </main>

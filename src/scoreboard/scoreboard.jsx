@@ -36,13 +36,8 @@ export function Scoreboard() {
     );
   }
 
-  const noCompletedGames = rows.every((row) => row.wins + row.losses + row.draws === 0);
-
   return (
     <main className="scoreboard-page">
-      {noCompletedGames && (
-        <p>No games against the computer have been completed yet, so every registered player starts at zero. Finish a game against the computer to appear on the scoreboard.</p>
-      )}
       <table className="scores">
         <thead>
           <tr>
@@ -65,9 +60,6 @@ export function Scoreboard() {
           ))}
         </tbody>
       </table>
-      <p className="small fst-italic">
-        Ranked by most wins, then fewest losses, then name. Only completed games against the computer count, with you playing White. Local two-player games, restarted games and abandoned games are not counted.
-      </p>
     </main>
   );
 }
